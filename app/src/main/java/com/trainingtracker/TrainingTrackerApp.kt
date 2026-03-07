@@ -1,0 +1,17 @@
+package com.trainingtracker
+
+import android.app.Application
+import androidx.appcompat.app.AppCompatDelegate
+import androidx.core.os.LocaleListCompat
+import com.trainingtracker.data.AppDatabase
+
+class TrainingTrackerApp : Application() {
+    val database: AppDatabase by lazy { AppDatabase.get(this) }
+
+    override fun onCreate() {
+        super.onCreate()
+        val savedLang = getSharedPreferences("app", MODE_PRIVATE).getString("app_lang", "en") ?: "en"
+        val tag = if (savedLang == "zh") "zh-CN" else savedLang
+        AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(tag))
+    }
+}

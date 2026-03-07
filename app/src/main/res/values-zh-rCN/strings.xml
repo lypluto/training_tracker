@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">训练追踪</string>
+    <string name="title_training_tracker">训练追踪</string>
+    <string name="back">返回</string>
+    <string name="add">添加</string>
+    <string name="add_body_part">添加部位</string>
+    <string name="name_hint_chest">名称（如：胸）</string>
+    <string name="name_zh_optional">中文名（选填）</string>
+    <string name="add_exercise">添加动作</string>
+    <string name="name_hint_bench_press">名称（如：卧推）</string>
+    <string name="progress">进度</string>
+    <string name="add_record">添加记录</string>
+    <string name="date">日期</string>
+    <string name="weight_kg">重量（kg）</string>
+    <string name="save_record">保存记录</string>
+    <string name="no_records_yet">暂无记录，请在下方添加。</string>
+    <string name="select_date">选择日期</string>
+    <string name="year">年</string>
+    <string name="month">月</string>
+    <string name="day">日</string>
+    <string name="ok">确定</string>
+    <string name="cancel">取消</string>
+    <string name="exercise">动作</string>
+    <string name="add_exercise_content">添加动作</string>
+    <string name="lang_en">EN</string>
+    <string name="lang_zh">中文</string>
+</resources>

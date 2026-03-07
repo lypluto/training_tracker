@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Training Tracker</string>
+    <string name="title_training_tracker">Training Tracker</string>
+    <string name="back">Back</string>
+    <string name="add">Add</string>
+    <string name="add_body_part">Add body part</string>
+    <string name="name_hint_chest">Name (e.g. Chest)</string>
+    <string name="name_zh_optional">Name 中文 (optional)</string>
+    <string name="add_exercise">Add exercise</string>
+    <string name="name_hint_bench_press">Name (e.g. Bench Press)</string>
+    <string name="progress">Progress</string>
+    <string name="add_record">Add record</string>
+    <string name="date">Date</string>
+    <string name="weight_kg">Weight (kg)</string>
+    <string name="save_record">Save record</string>
+    <string name="no_records_yet">No records yet. Add one below.</string>
+    <string name="select_date">Select date</string>
+    <string name="year">Year</string>
+    <string name="month">Month</string>
+    <string name="day">Day</string>
+    <string name="ok">OK</string>
+    <string name="cancel">Cancel</string>
+    <string name="exercise">Exercise</string>
+    <string name="add_exercise_content">Add exercise</string>
+    <string name="lang_en">EN</string>
+    <string name="lang_zh">中文</string>
+</resources>
