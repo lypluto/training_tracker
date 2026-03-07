@@ -1,6 +1,7 @@
 package com.trainingtracker.data.dao
 
 import androidx.room.Dao
+import androidx.room.Delete
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
@@ -26,4 +27,7 @@ interface BodyPartDao {
 
     @Query("SELECT COALESCE(MAX(sortOrder), 0) + 1 FROM body_parts")
     suspend fun nextSortOrder(): Int
+
+    @Delete
+    suspend fun delete(part: BodyPartEntity)
 }

@@ -14,6 +14,7 @@ import com.trainingtracker.ui.screens.home.HomeScreen
 @Composable
 fun TrainingTrackerNav(
     database: AppDatabase,
+    currentLanguage: String,
     onLanguageChange: (String) -> Unit = {}
 ) {
     val navController = rememberNavController()
@@ -24,6 +25,7 @@ fun TrainingTrackerNav(
         composable("home") {
             HomeScreen(
                 database = database,
+                currentLanguage = currentLanguage,
                 onBodyPartClick = { id -> navController.navigate("bodypart/$id") },
                 onAddCustom = { navController.navigate("home") },
                 onLanguageChange = onLanguageChange
@@ -37,6 +39,7 @@ fun TrainingTrackerNav(
             BodyPartDetailScreen(
                 database = database,
                 bodyPartId = bodyPartId,
+                currentLanguage = currentLanguage,
                 onBack = { navController.popBackStack() },
                 onExerciseClick = { exerciseId -> navController.navigate("exercise/$exerciseId") }
             )
@@ -49,6 +52,7 @@ fun TrainingTrackerNav(
             ExerciseDetailScreen(
                 database = database,
                 exerciseId = exerciseId,
+                currentLanguage = currentLanguage,
                 onBack = { navController.popBackStack() }
             )
         }

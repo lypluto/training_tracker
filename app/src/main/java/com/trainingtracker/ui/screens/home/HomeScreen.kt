@@ -1,6 +1,14 @@
 package com.trainingtracker.ui.screens.home
 
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,15 +24,17 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
@@ -37,6 +47,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.trainingtracker.R
@@ -44,10 +55,11 @@ import com.trainingtracker.data.AppDatabase
 import com.trainingtracker.data.entity.BodyPartEntity
 import kotlinx.coroutines.launch
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 @Composable
 fun HomeScreen(
     database: AppDatabase,
+    currentLanguage: String,
     onBodyPartClick: (Long) -> Unit,
     onAddCustom: () -> Unit,
     onLanguageChange: (String) -> Unit = {}
@@ -55,6 +67,7 @@ fun HomeScreen(
     val bodyPartDao = database.bodyPartDao()
     val bodyParts by bodyPartDao.getAllFlow().collectAsState(initial = emptyList())
     var showAddDialog by remember { mutableStateOf(false) }
+    var isEditMode by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
 
     if (showAddDialog) {
@@ -77,23 +90,11 @@ fun HomeScreen(
             TopAppBar(
                 title = { Text(stringResource(R.string.title_training_tracker)) },
                 actions = {
-                    Text(
-                        text = stringResource(R.string.lang_en),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier
-                            .padding(end = 4.dp)
-                            .clickable { onLanguageChange("en") }
-                            .padding(8.dp)
-                    )
-                    Text(
-                        text = stringResource(R.string.lang_zh),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier
-                            .clickable { onLanguageChange("zh") }
-                            .padding(8.dp)
-                    )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        LanguageButton("EN", currentLanguage == "en") { onLanguageChange("en") }
+                        LanguageButton("ZH", currentLanguage == "zh") { onLanguageChange("zh") }
+                        LanguageButton("BI", currentLanguage == "bi") { onLanguageChange("bi") }
+                    }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = MaterialTheme.colorScheme.surface,
@@ -102,51 +103,129 @@ fun HomeScreen(
             )
         }
     ) { padding ->
-        LazyVerticalGrid(
-            columns = GridCells.Fixed(2),
-            contentPadding = PaddingValues(16.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+        Box(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
+                .clickable { if (isEditMode) isEditMode = false }
         ) {
-            items(bodyParts) { part ->
-                BodyPartCard(
-                    part = part,
-                    onClick = { onBodyPartClick(part.id) }
-                )
-            }
-            item {
-                AddCard(onClick = { showAddDialog = true })
+            LazyVerticalGrid(
+                columns = GridCells.Fixed(2),
+                contentPadding = PaddingValues(16.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+                modifier = Modifier.fillMaxSize()
+            ) {
+                items(bodyParts, key = { it.id }) { part ->
+                    BodyPartCard(
+                        part = part,
+                        currentLanguage = currentLanguage,
+                        isEditMode = isEditMode,
+                        onLongClick = { isEditMode = true },
+                        onClick = {
+                            if (isEditMode) isEditMode = false
+                            else onBodyPartClick(part.id)
+                        },
+                        onDelete = {
+                            scope.launch { bodyPartDao.delete(part) }
+                        }
+                    )
+                }
+                item {
+                    AddCard(onClick = { 
+                        if (isEditMode) isEditMode = false
+                        else showAddDialog = true 
+                    })
+                }
             }
         }
     }
 }
 
 @Composable
-private fun BodyPartCard(part: BodyPartEntity, onClick: () -> Unit) {
-    Card(
+private fun LanguageButton(label: String, isSelected: Boolean, onClick: () -> Unit) {
+    Text(
+        text = label,
+        style = if (isSelected) MaterialTheme.typography.labelLarge else MaterialTheme.typography.labelMedium,
+        color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
         modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
-    ) {
-        Column(
-            modifier = Modifier.padding(20.dp),
-            verticalArrangement = Arrangement.Center
+            .clickable(onClick = onClick)
+            .padding(8.dp)
+    )
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun BodyPartCard(
+    part: BodyPartEntity,
+    currentLanguage: String,
+    isEditMode: Boolean,
+    onLongClick: () -> Unit,
+    onClick: () -> Unit,
+    onDelete: () -> Unit
+) {
+    val infiniteTransition = rememberInfiniteTransition(label = "shake")
+    val rotation by infiniteTransition.animateFloat(
+        initialValue = -1f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(100, easing = LinearEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "rotation"
+    )
+
+    Box {
+        Card(
+            modifier = Modifier
+                .fillMaxWidth()
+                .graphicsLayer {
+                    if (isEditMode) rotationZ = rotation
+                }
+                .combinedClickable(
+                    onClick = onClick,
+                    onLongClick = onLongClick
+                ),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
+            elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
         ) {
-            Text(
-                text = part.name,
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onPrimaryContainer
-            )
-            part.nameZh?.let { zh ->
-                Text(
-                    text = zh,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f)
+            Column(
+                modifier = Modifier.padding(20.dp),
+                verticalArrangement = Arrangement.Center
+            ) {
+                if (currentLanguage == "bi" || currentLanguage == "en") {
+                    Text(
+                        text = part.name,
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer
+                    )
+                }
+                if ((currentLanguage == "bi" || currentLanguage == "zh") && part.nameZh != null) {
+                    Text(
+                        text = part.nameZh,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f)
+                    )
+                }
+            }
+        }
+
+        if (isEditMode) {
+            IconButton(
+                onClick = onDelete,
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(4.dp)
+                    .size(24.dp),
+                colors = IconButtonDefaults.iconButtonColors(
+                    containerColor = MaterialTheme.colorScheme.error,
+                    contentColor = MaterialTheme.colorScheme.onError
+                )
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Close,
+                    contentDescription = "Delete",
+                    modifier = Modifier.size(16.dp)
                 )
             }
         }

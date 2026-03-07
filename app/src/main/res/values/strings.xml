@@ -12,7 +12,9 @@
     <string name="progress">Progress</string>
     <string name="add_record">Add record</string>
     <string name="date">Date</string>
+    <string name="weight">Weight</string>
     <string name="weight_kg">Weight (kg)</string>
+    <string name="weight_lb">Weight (lb)</string>
     <string name="save_record">Save record</string>
     <string name="no_records_yet">No records yet. Add one below.</string>
     <string name="select_date">Select date</string>

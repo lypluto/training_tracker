@@ -1,35 +1,59 @@
 package com.trainingtracker.ui.screens.exercise
 
 import java.text.SimpleDateFormat
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentSize
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.Switch
+import androidx.compose.material3.ExposedDropdownMenuBox
+import androidx.compose.material3.ExposedDropdownMenuDefaults
+import androidx.compose.material3.MenuAnchorType
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -41,11 +65,18 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.drawText
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.trainingtracker.R
 import com.trainingtracker.data.AppDatabase
 import com.trainingtracker.data.entity.WeightRecordEntity
@@ -55,19 +86,23 @@ import java.util.Date
 import java.util.Locale
 
 private val dateFormat = SimpleDateFormat("MM/dd", Locale.getDefault())
+private val fullDateFormat = SimpleDateFormat("yyyy/MM/dd", Locale.getDefault())
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 @Composable
 fun ExerciseDetailScreen(
     database: AppDatabase,
     exerciseId: Long,
+    currentLanguage: String,
     onBack: () -> Unit
 ) {
     val weightRecordDao = database.weightRecordDao()
     val records by weightRecordDao.getByExerciseFlow(exerciseId).collectAsState(initial = emptyList())
     var selectedDateMs by remember { mutableStateOf<Long?>(null) }
-    var weightKg by remember { mutableDoubleStateOf(0.0) }
+    var weightInput by remember { mutableStateOf("") }
+    var isLb by remember { mutableStateOf(true) }
     var showDatePicker by remember { mutableStateOf(false) }
+    var isEditMode by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val exerciseEntity = remember(exerciseId) { mutableStateOf<com.trainingtracker.data.entity.ExerciseEntity?>(null) }
     androidx.compose.runtime.LaunchedEffect(exerciseId) {
@@ -80,8 +115,15 @@ fun ExerciseDetailScreen(
             TopAppBar(
                 title = {
                     Column {
-                        Text(ex?.name ?: stringResource(R.string.exercise))
-                        ex?.nameZh?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+                        val name = ex?.name ?: stringResource(R.string.exercise)
+                        val nameZh = ex?.nameZh
+                        
+                        if (currentLanguage == "bi" || currentLanguage == "en") {
+                            Text(name)
+                        }
+                        if ((currentLanguage == "bi" || currentLanguage == "zh") && nameZh != null) {
+                            Text(nameZh, style = MaterialTheme.typography.bodySmall)
+                        }
                     }
                 },
                 navigationIcon = {
@@ -96,95 +138,222 @@ fun ExerciseDetailScreen(
             )
         }
     ) { padding ->
-        Column(
+        LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
-                .padding(16.dp)
+                .clickable { if (isEditMode) isEditMode = false }
         ) {
-            val progressStr = stringResource(R.string.progress)
-            val addRecordStr = stringResource(R.string.add_record)
-            val dateStr = stringResource(R.string.date)
-            val weightKgStr = stringResource(R.string.weight_kg)
-            val saveRecordStr = stringResource(R.string.save_record)
-            Text(
-                progressStr,
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onSurface
-            )
-            Spacer(modifier = Modifier.height(8.dp))
-            WeightChart(
-                records = records,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(220.dp)
-                    .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(8.dp))
-                    .padding(12.dp)
-            )
-            Spacer(modifier = Modifier.height(24.dp))
-            Text(
-                addRecordStr,
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onSurface
-            )
-            Spacer(modifier = Modifier.height(8.dp))
-            val dateToShow = (selectedDateMs ?: System.currentTimeMillis()).let { dateFormat.format(Date(it)) }
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                OutlinedTextField(
-                    value = dateToShow,
-                    onValueChange = { },
-                    readOnly = true,
-                    label = { Text(dateStr) },
-                    modifier = Modifier
-                        .weight(1f)
-                        .clickable { showDatePicker = true }
-                )
-                OutlinedTextField(
-                    value = if (weightKg > 0) weightKg.toString() else "",
-                    onValueChange = { weightKg = it.toDoubleOrNull() ?: 0.0 },
-                    label = { Text(weightKgStr) },
-                    modifier = Modifier.weight(1f),
-                    singleLine = true
-                )
-            }
-            if (showDatePicker) {
-                DatePickerDialog(
-                    initialMs = selectedDateMs ?: System.currentTimeMillis(),
-                    onDismiss = { showDatePicker = false },
-                    onDateSelected = {
-                        selectedDateMs = it
-                        showDatePicker = false
-                    }
-                )
-            }
-            Spacer(modifier = Modifier.height(16.dp))
-            androidx.compose.material3.Button(
-                onClick = {
-                    val date = selectedDateMs ?: System.currentTimeMillis()
-                    val kg = weightKg
-                    if (kg > 0) {
-                        scope.launch {
-                            weightRecordDao.insert(
-                                WeightRecordEntity(
-                                    exerciseId = exerciseId,
-                                    date = date,
-                                    weightKg = kg,
-                                    weightLb = kg * 2.20462
-                                )
+            item {
+                Column(modifier = Modifier.padding(16.dp)) {
+                    val progressStr = stringResource(R.string.progress)
+                    val addRecordStr = stringResource(R.string.add_record)
+                    val dateStr = stringResource(R.string.date)
+                    val weightStr = if (isLb) stringResource(R.string.weight_lb) else stringResource(R.string.weight_kg)
+                    val saveRecordStr = stringResource(R.string.save_record)
+                    
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            progressStr,
+                            style = MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text("kg", style = MaterialTheme.typography.labelMedium)
+                            Switch(
+                                checked = isLb,
+                                onCheckedChange = { isLb = it },
+                                modifier = Modifier.padding(horizontal = 4.dp)
                             )
-                            weightKg = 0.0
-                            selectedDateMs = null
+                            Text("lb", style = MaterialTheme.typography.labelMedium)
                         }
                     }
-                },
-                modifier = Modifier.fillMaxWidth(),
-                enabled = weightKg > 0
+                    
+                    Spacer(modifier = Modifier.height(8.dp))
+                    WeightChart(
+                        records = records,
+                        isLb = isLb,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(260.dp)
+                            .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(8.dp))
+                            .padding(12.dp)
+                    )
+                    Spacer(modifier = Modifier.height(24.dp))
+                    Text(
+                        addRecordStr,
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    val dateToShow = (selectedDateMs ?: System.currentTimeMillis()).let { fullDateFormat.format(Date(it)) }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Box(modifier = Modifier.weight(1f)) {
+                            OutlinedTextField(
+                                value = dateToShow,
+                                onValueChange = { },
+                                readOnly = true,
+                                label = { Text(dateStr) },
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                            Box(
+                                modifier = Modifier
+                                    .matchParentSize()
+                                    .clickable { showDatePicker = true }
+                            )
+                        }
+                        OutlinedTextField(
+                            value = weightInput,
+                            onValueChange = { weightInput = it },
+                            label = { Text(weightStr) },
+                            modifier = Modifier.weight(1f),
+                            singleLine = true
+                        )
+                    }
+                    if (showDatePicker) {
+                        DatePickerDialog(
+                            initialMs = selectedDateMs ?: System.currentTimeMillis(),
+                            onDismiss = { showDatePicker = false },
+                            onDateSelected = {
+                                selectedDateMs = it
+                                showDatePicker = false
+                            }
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(16.dp))
+                    val weightValue = weightInput.toDoubleOrNull() ?: 0.0
+                    androidx.compose.material3.Button(
+                        onClick = {
+                            val date = selectedDateMs ?: System.currentTimeMillis()
+                            if (weightValue > 0) {
+                                scope.launch {
+                                    val kg = if (isLb) weightValue / 2.20462 else weightValue
+                                    val lb = if (isLb) weightValue else weightValue * 2.20462
+                                    weightRecordDao.insert(
+                                        WeightRecordEntity(
+                                            exerciseId = exerciseId,
+                                            date = date,
+                                            weightKg = kg,
+                                            weightLb = lb
+                                        )
+                                    )
+                                    weightInput = ""
+                                    selectedDateMs = null
+                                }
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                        enabled = weightValue > 0
+                    ) {
+                        Text(saveRecordStr)
+                    }
+                    Spacer(modifier = Modifier.height(24.dp))
+                    HorizontalDivider()
+                    Spacer(modifier = Modifier.height(16.dp))
+                    Text(
+                        "History Records",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                }
+            }
+
+            items(records.sortedByDescending { it.date }, key = { it.id }) { record ->
+                RecordItem(
+                    record = record,
+                    isLb = isLb,
+                    isEditMode = isEditMode,
+                    onLongClick = { isEditMode = true },
+                    onDelete = {
+                        scope.launch { weightRecordDao.delete(record) }
+                    }
+                )
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun RecordItem(
+    record: WeightRecordEntity,
+    isLb: Boolean,
+    isEditMode: Boolean,
+    onLongClick: () -> Unit,
+    onDelete: () -> Unit
+) {
+    val infiniteTransition = rememberInfiniteTransition(label = "shake")
+    val rotation by infiniteTransition.animateFloat(
+        initialValue = -0.5f,
+        targetValue = 0.5f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(100, easing = LinearEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "rotation"
+    )
+
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 4.dp)
+    ) {
+        Card(
+            modifier = Modifier
+                .fillMaxWidth()
+                .graphicsLayer {
+                    if (isEditMode) rotationZ = rotation
+                }
+                .combinedClickable(
+                    onClick = { },
+                    onLongClick = onLongClick
+                ),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+            elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
+        ) {
+            Row(
+                modifier = Modifier
+                    .padding(12.dp)
+                    .fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(saveRecordStr)
+                Text(
+                    text = fullDateFormat.format(Date(record.date)),
+                    style = MaterialTheme.typography.bodyMedium
+                )
+                Text(
+                    text = if (isLb) String.format("%.1f lb", record.weightLb) else String.format("%.1f kg", record.weightKg),
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.primary
+                )
+            }
+        }
+
+        if (isEditMode) {
+            Surface(
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(top = 0.dp, end = 0.dp)
+                    .size(24.dp)
+                    .clickable { onDelete() },
+                shape = CircleShape,
+                color = MaterialTheme.colorScheme.error
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Close,
+                    contentDescription = "Delete",
+                    modifier = Modifier.size(16.dp).padding(4.dp),
+                    tint = MaterialTheme.colorScheme.onError
+                )
             }
         }
     }
@@ -193,12 +362,11 @@ fun ExerciseDetailScreen(
 @Composable
 private fun WeightChart(
     records: List<WeightRecordEntity>,
+    isLb: Boolean,
     modifier: Modifier = Modifier
 ) {
     val noRecordsStr = stringResource(R.string.no_records_yet)
-    val scrollState = rememberScrollState()
-    val sorted = records.sortedBy { it.date }
-    if (sorted.isEmpty()) {
+    if (records.isEmpty()) {
         Box(
             modifier = modifier,
             contentAlignment = Alignment.Center
@@ -209,65 +377,131 @@ private fun WeightChart(
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
-        return@WeightChart
+        return
     }
-    val minWeight = sorted.minOf { it.weightKg }.let { (it - 2).coerceAtLeast(0.0) }
-    val maxWeight = sorted.maxOf { it.weightKg } + 2
-    val weightRange = maxWeight - minWeight
+
+    val sorted = records.sortedBy { it.date }
+    val values = sorted.map { if (isLb) it.weightLb else it.weightKg }
+    
+    val baseMin = values.minOrNull() ?: 0.0
+    val baseMax = values.maxOrNull() ?: 0.0
+    
+    val minVal = (baseMin - 5.0).coerceAtLeast(0.0)
+    val maxVal = baseMax + 5.0
+    val range = (maxVal - minVal).coerceAtLeast(1.0)
+    
     val labelColor = MaterialTheme.colorScheme.onSurfaceVariant
     val lineColor = MaterialTheme.colorScheme.primary
     val dotColor = MaterialTheme.colorScheme.primary
-    val leftPadding = 36.dp
-    val rightPadding = 16.dp
-    val chartWidth = (sorted.size * 48).coerceAtLeast(400)
-    Column(
-        modifier = modifier
-            .horizontalScroll(scrollState)
-    ) {
-        Row(modifier = Modifier.fillMaxWidth()) {
+    val textColor = MaterialTheme.colorScheme.onSurface
+    val textMeasurer = rememberTextMeasurer()
+    val labelStyle = MaterialTheme.typography.labelSmall.copy(color = labelColor, fontSize = 10.sp)
+    val valueStyle = MaterialTheme.typography.labelSmall.copy(color = textColor, fontSize = 10.sp)
+    
+    val leftPadding = 50.dp
+    val rightPadding = 24.dp
+    val scrollState = rememberScrollState()
+    
+    val configuration = LocalConfiguration.current
+    val screenWidth = configuration.screenWidthDp.dp
+    val outerPadding = 56.dp
+    val availableWidth = (screenWidth - outerPadding - leftPadding).coerceAtLeast(200.dp)
+    val nodeSpacing = (availableWidth / 8).coerceAtLeast(60.dp)
+    val totalGraphWidth = (nodeSpacing * (sorted.size - 1).coerceAtLeast(0)) + rightPadding
+
+    val padTop = 40f
+    val padBottom = 40f
+
+    Row(modifier = modifier) {
+        Canvas(
+            modifier = Modifier
+                .width(leftPadding)
+                .fillMaxHeight()
+        ) {
+            val h = size.height
+            val graphH = h - padTop - padBottom
+            val ySteps = 5
+            for (i in 0..ySteps) {
+                val value = minVal + (range / ySteps) * i
+                val y = h - padBottom - (i.toFloat() / ySteps) * graphH
+                drawText(
+                    textMeasurer = textMeasurer,
+                    text = String.format(Locale.US, "%.1f", value),
+                    style = labelStyle,
+                    topLeft = Offset(10f, y - 15f)
+                )
+            }
+        }
+
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .horizontalScroll(scrollState)
+        ) {
             Canvas(
                 modifier = Modifier
-                    .size(chartWidth.dp, 180.dp)
-                    .padding(start = leftPadding, end = rightPadding)
+                    .width(totalGraphWidth)
+                    .weight(1f)
             ) {
                 val w = size.width
                 val h = size.height
-                val pad = 8f
-                val graphW = w - pad * 2
-                val graphH = h - pad * 2
-                val path = Path()
-                val points = sorted.mapIndexed { i, r ->
-                    val x = pad + (i.toFloat() / (sorted.size - 1).coerceAtLeast(1)) * graphW
-                    val y = pad + graphH - ((r.weightKg - minWeight) / weightRange).toFloat().coerceIn(0f, 1f) * graphH
+                val graphH = h - padTop - padBottom
+                
+                val ySteps = 5
+                for (i in 0..ySteps) {
+                    val y = h - padBottom - (i.toFloat() / ySteps) * graphH
+                    drawLine(
+                        color = labelColor.copy(alpha = 0.1f),
+                        start = Offset(0f, y),
+                        end = Offset(w, y),
+                        strokeWidth = 1f
+                    )
+                }
+
+                val points = values.mapIndexed { i, v ->
+                    val x = i.toFloat() * nodeSpacing.toPx()
+                    val y = h - padBottom - ((v - minVal) / range).toFloat().coerceIn(0f, 1f) * graphH
                     Offset(x, y)
                 }
+
                 if (points.isNotEmpty()) {
+                    val path = Path()
                     path.moveTo(points[0].x, points[0].y)
                     points.drop(1).forEach { path.lineTo(it.x, it.y) }
                     drawPath(path, lineColor, style = Stroke(width = 4f, cap = StrokeCap.Round))
-                    points.forEach { p ->
+                    
+                    points.forEachIndexed { i, p ->
                         drawCircle(dotColor, radius = 6f, center = p)
+                        drawText(
+                            textMeasurer = textMeasurer,
+                            text = String.format(Locale.US, "%.1f", values[i]),
+                            style = valueStyle,
+                            topLeft = Offset(p.x - 20f, p.y - 40f)
+                        )
                     }
                 }
             }
-        }
-        Row(
-            modifier = Modifier
-                .size(chartWidth.dp, 24.dp)
-                .padding(start = leftPadding, end = rightPadding),
-            horizontalArrangement = Arrangement.SpaceEvenly
-        ) {
-            sorted.forEach { r ->
-                Text(
-                    dateFormat.format(Date(r.date)),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = labelColor
-                )
+            
+            Box(modifier = Modifier.width(totalGraphWidth).height(24.dp)) {
+                sorted.forEachIndexed { i, r ->
+                    val x = nodeSpacing * i
+                    val startPadding = (x - 20.dp).coerceAtLeast(0.dp)
+                    Text(
+                        text = dateFormat.format(Date(r.date)),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = labelColor,
+                        modifier = Modifier
+                            .padding(start = startPadding)
+                            .width(40.dp)
+                            .wrapContentSize(Alignment.Center)
+                    )
+                }
             }
         }
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun DatePickerDialog(
     initialMs: Long,
@@ -279,36 +513,111 @@ private fun DatePickerDialog(
     var year by remember { mutableStateOf(calendar.get(Calendar.YEAR)) }
     var month by remember { mutableStateOf(calendar.get(Calendar.MONTH)) }
     var day by remember { mutableStateOf(calendar.get(Calendar.DAY_OF_MONTH)) }
+    
     val selectDateStr = stringResource(R.string.select_date)
-    val yearStr = stringResource(R.string.year)
-    val monthStr = stringResource(R.string.month)
-    val dayStr = stringResource(R.string.day)
     val okStr = stringResource(R.string.ok)
     val cancelStr = stringResource(R.string.cancel)
+
     androidx.compose.material3.AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(selectDateStr) },
         text = {
-            Column {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                var yearExpanded by remember { mutableStateOf(false) }
+                ExposedDropdownMenuBox(
+                    expanded = yearExpanded,
+                    onExpandedChange = { yearExpanded = it },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
                     OutlinedTextField(
                         value = year.toString(),
-                        onValueChange = { year = it.toIntOrNull() ?: year },
-                        label = { Text(yearStr) },
-                        modifier = Modifier.weight(1f)
+                        onValueChange = {},
+                        readOnly = true,
+                        label = { Text(stringResource(R.string.year)) },
+                        trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = yearExpanded) },
+                        modifier = Modifier.menuAnchor(MenuAnchorType.PrimaryNotEditable, true).fillMaxWidth()
                     )
-                    OutlinedTextField(
-                        value = (month + 1).toString(),
-                        onValueChange = { month = (it.toIntOrNull() ?: (month + 1)) - 1 },
-                        label = { Text(monthStr) },
+                    ExposedDropdownMenu(
+                        expanded = yearExpanded,
+                        onDismissRequest = { yearExpanded = false }
+                    ) {
+                        (2020..2100).forEach { y ->
+                            DropdownMenuItem(
+                                text = { Text(y.toString()) },
+                                onClick = {
+                                    year = y
+                                    yearExpanded = false
+                                }
+                            )
+                        }
+                    }
+                }
+                
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    var monthExpanded by remember { mutableStateOf(false) }
+                    ExposedDropdownMenuBox(
+                        expanded = monthExpanded,
+                        onExpandedChange = { monthExpanded = it },
                         modifier = Modifier.weight(1f)
-                    )
-                    OutlinedTextField(
-                        value = day.toString(),
-                        onValueChange = { day = it.toIntOrNull() ?: day },
-                        label = { Text(dayStr) },
+                    ) {
+                        OutlinedTextField(
+                            value = (month + 1).toString(),
+                            onValueChange = {},
+                            readOnly = true,
+                            label = { Text(stringResource(R.string.month)) },
+                            trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = monthExpanded) },
+                            modifier = Modifier.menuAnchor(MenuAnchorType.PrimaryNotEditable, true)
+                        )
+                        ExposedDropdownMenu(
+                            expanded = monthExpanded,
+                            onDismissRequest = { monthExpanded = false }
+                        ) {
+                            (1..12).forEach { m ->
+                                DropdownMenuItem(
+                                    text = { Text(m.toString()) },
+                                    onClick = {
+                                        month = m - 1
+                                        monthExpanded = false
+                                    }
+                                )
+                            }
+                        }
+                    }
+
+                    var dayExpanded by remember { mutableStateOf(false) }
+                    ExposedDropdownMenuBox(
+                        expanded = dayExpanded,
+                        onExpandedChange = { dayExpanded = it },
                         modifier = Modifier.weight(1f)
-                    )
+                    ) {
+                        OutlinedTextField(
+                            value = day.toString(),
+                            onValueChange = {},
+                            readOnly = true,
+                            label = { Text(stringResource(R.string.day)) },
+                            trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = dayExpanded) },
+                            modifier = Modifier.menuAnchor(MenuAnchorType.PrimaryNotEditable, true)
+                        )
+                        ExposedDropdownMenu(
+                            expanded = dayExpanded,
+                            onDismissRequest = { dayExpanded = false }
+                        ) {
+                            val maxDays = Calendar.getInstance().apply {
+                                set(Calendar.YEAR, year)
+                                set(Calendar.MONTH, month)
+                            }.getActualMaximum(Calendar.DAY_OF_MONTH)
+                            
+                            (1..maxDays).forEach { d ->
+                                DropdownMenuItem(
+                                    text = { Text(d.toString()) },
+                                    onClick = {
+                                        day = d
+                                        dayExpanded = false
+                                    }
+                                )
+                            }
+                        }
+                    }
                 }
             }
         },

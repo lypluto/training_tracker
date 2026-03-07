@@ -1,6 +1,14 @@
 package com.trainingtracker.ui.screens.bodypart
 
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,11 +23,13 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -34,6 +44,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.trainingtracker.R
@@ -41,11 +52,12 @@ import com.trainingtracker.data.AppDatabase
 import com.trainingtracker.data.entity.ExerciseEntity
 import kotlinx.coroutines.launch
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 @Composable
 fun BodyPartDetailScreen(
     database: AppDatabase,
     bodyPartId: Long,
+    currentLanguage: String,
     onBack: () -> Unit,
     onExerciseClick: (Long) -> Unit
 ) {
@@ -55,6 +67,7 @@ fun BodyPartDetailScreen(
     val bodyPart = remember(bodyPartId, bodyParts) { bodyParts.find { it.id == bodyPartId } }
     val exercises by exerciseDao.getByBodyPartFlow(bodyPartId).collectAsState(initial = emptyList())
     var showAddDialog by remember { mutableStateOf(false) }
+    var isEditMode by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
 
     if (showAddDialog) {
@@ -82,8 +95,15 @@ fun BodyPartDetailScreen(
             TopAppBar(
                 title = {
                     Column {
-                        Text(bodyPart?.name ?: "")
-                        bodyPart?.nameZh?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+                        val name = bodyPart?.name ?: ""
+                        val nameZh = bodyPart?.nameZh
+                        
+                        if (currentLanguage == "bi" || currentLanguage == "en") {
+                            Text(name)
+                        }
+                        if ((currentLanguage == "bi" || currentLanguage == "zh") && nameZh != null) {
+                            Text(nameZh, style = MaterialTheme.typography.bodySmall)
+                        }
                     }
                 },
                 navigationIcon = {
@@ -92,7 +112,10 @@ fun BodyPartDetailScreen(
                     }
                 },
                 actions = {
-                    IconButton(onClick = { showAddDialog = true }) {
+                    IconButton(onClick = { 
+                        if (isEditMode) isEditMode = false
+                        else showAddDialog = true 
+                    }) {
                         Icon(Icons.Default.Add, contentDescription = stringResource(R.string.add_exercise_content))
                     }
                 },
@@ -103,43 +126,112 @@ fun BodyPartDetailScreen(
             )
         }
     ) { padding ->
-        LazyColumn(
+        Box(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(padding),
-            contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+                .padding(padding)
+                .clickable { if (isEditMode) isEditMode = false }
         ) {
-            items(exercises) { ex ->
-                ExerciseCard(exercise = ex, onClick = { onExerciseClick(ex.id) })
-            }
-            item {
-                AddExerciseCard(onClick = { showAddDialog = true })
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(16.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                items(exercises, key = { it.id }) { ex ->
+                    ExerciseCard(
+                        exercise = ex,
+                        currentLanguage = currentLanguage,
+                        isEditMode = isEditMode,
+                        onLongClick = { isEditMode = true },
+                        onClick = {
+                            if (isEditMode) isEditMode = false
+                            else onExerciseClick(ex.id)
+                        },
+                        onDelete = {
+                            scope.launch { exerciseDao.delete(ex) }
+                        }
+                    )
+                }
+                item {
+                    AddExerciseCard(onClick = { 
+                        if (isEditMode) isEditMode = false
+                        else showAddDialog = true 
+                    })
+                }
             }
         }
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun ExerciseCard(exercise: ExerciseEntity, onClick: () -> Unit) {
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
-    ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Text(
-                text = exercise.name,
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onPrimaryContainer
-            )
-            exercise.nameZh?.let { zh ->
-                Text(
-                    text = zh,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f)
+private fun ExerciseCard(
+    exercise: ExerciseEntity,
+    currentLanguage: String,
+    isEditMode: Boolean,
+    onLongClick: () -> Unit,
+    onClick: () -> Unit,
+    onDelete: () -> Unit
+) {
+    val infiniteTransition = rememberInfiniteTransition(label = "shake")
+    val rotation by infiniteTransition.animateFloat(
+        initialValue = -1f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(100, easing = LinearEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "rotation"
+    )
+
+    Box {
+        Card(
+            modifier = Modifier
+                .fillMaxWidth()
+                .graphicsLayer {
+                    if (isEditMode) rotationZ = rotation
+                }
+                .combinedClickable(
+                    onClick = onClick,
+                    onLongClick = onLongClick
+                ),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
+            elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+        ) {
+            Column(modifier = Modifier.padding(16.dp)) {
+                if (currentLanguage == "bi" || currentLanguage == "en") {
+                    Text(
+                        text = exercise.name,
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer
+                    )
+                }
+                if ((currentLanguage == "bi" || currentLanguage == "zh") && exercise.nameZh != null) {
+                    Text(
+                        text = exercise.nameZh,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f)
+                    )
+                }
+            }
+        }
+
+        if (isEditMode) {
+            IconButton(
+                onClick = onDelete,
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(4.dp)
+                    .size(24.dp),
+                colors = IconButtonDefaults.iconButtonColors(
+                    containerColor = MaterialTheme.colorScheme.error,
+                    contentColor = MaterialTheme.colorScheme.onError
+                )
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Close,
+                    contentDescription = "Delete",
+                    modifier = Modifier.size(16.dp)
                 )
             }
         }

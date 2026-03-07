@@ -4,7 +4,22 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
+    <!-- Dumbbell Handle -->
     <path
-        android:fillColor="#37474F"
-        android:pathData="M54,38 L54,70 M44,42 L44,66 M64,42 L64,66 M44,44 L64,44 M44,64 L64,64" />
+        android:fillColor="#000000"
+        android:pathData="M30,50 L78,50 L78,58 L30,58 Z" />
+    <!-- Left Weight -->
+    <path
+        android:fillColor="#000000"
+        android:pathData="M18,34 L30,34 L30,74 L18,74 Z" />
+    <path
+        android:fillColor="#000000"
+        android:pathData="M10,42 L18,42 L18,66 L10,66 Z" />
+    <!-- Right Weight -->
+    <path
+        android:fillColor="#000000"
+        android:pathData="M78,34 L90,34 L90,74 L78,74 Z" />
+    <path
+        android:fillColor="#000000"
+        android:pathData="M90,42 L98,42 L98,66 L90,66 Z" />
 </vector>

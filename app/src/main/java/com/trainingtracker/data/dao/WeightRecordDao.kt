@@ -1,6 +1,7 @@
 package com.trainingtracker.data.dao
 
 import androidx.room.Dao
+import androidx.room.Delete
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
@@ -17,4 +18,7 @@ interface WeightRecordDao {
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insert(record: WeightRecordEntity): Long
+
+    @Delete
+    suspend fun delete(record: WeightRecordEntity)
 }
