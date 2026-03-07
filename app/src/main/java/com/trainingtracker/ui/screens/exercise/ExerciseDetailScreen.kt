@@ -421,14 +421,23 @@ private fun WeightChart(
     
     val leftPadding = 50.dp
     val rightPadding = 24.dp
+    val graphLeftPadding = 32.dp
     val scrollState = rememberScrollState()
+    val hasScrolledToEnd = remember { mutableStateOf(false) }
     
     val configuration = LocalConfiguration.current
     val screenWidth = configuration.screenWidthDp.dp
     val outerPadding = 56.dp
     val availableWidth = (screenWidth - outerPadding - leftPadding).coerceAtLeast(200.dp)
     val nodeSpacing = (availableWidth / 8).coerceAtLeast(60.dp)
-    val totalGraphWidth = (nodeSpacing * (sorted.size - 1).coerceAtLeast(0)) + rightPadding
+    val totalGraphWidth = graphLeftPadding + (nodeSpacing * (sorted.size - 1).coerceAtLeast(0)) + rightPadding
+
+    androidx.compose.runtime.LaunchedEffect(scrollState.maxValue) {
+        if (!hasScrolledToEnd.value && scrollState.maxValue > 0) {
+            scrollState.scrollTo(scrollState.maxValue)
+            hasScrolledToEnd.value = true
+        }
+    }
 
     val padTop = 40f
     val padBottom = 40f
@@ -469,18 +478,19 @@ private fun WeightChart(
                 val graphH = h - padTop - padBottom
                 
                 val ySteps = 5
+                val graphLeftPx = graphLeftPadding.toPx()
                 for (i in 0..ySteps) {
                     val y = h - padBottom - (i.toFloat() / ySteps) * graphH
                     drawLine(
                         color = labelColor.copy(alpha = 0.1f),
-                        start = Offset(0f, y),
+                        start = Offset(graphLeftPx, y),
                         end = Offset(w, y),
                         strokeWidth = 1f
                     )
                 }
 
                 val points = values.mapIndexed { i, v ->
-                    val x = i.toFloat() * nodeSpacing.toPx()
+                    val x = graphLeftPx + i.toFloat() * nodeSpacing.toPx()
                     val y = h - padBottom - ((v - minVal) / range).toFloat().coerceIn(0f, 1f) * graphH
                     Offset(x, y)
                 }
@@ -497,7 +507,7 @@ private fun WeightChart(
                             textMeasurer = textMeasurer,
                             text = String.format(Locale.US, "%.1f", values[i]),
                             style = valueStyle,
-                            topLeft = Offset(p.x - 20f, p.y - 40f)
+                            topLeft = Offset((p.x - 20f).coerceAtLeast(4f), p.y - 40f)
                         )
                     }
                 }
@@ -505,7 +515,7 @@ private fun WeightChart(
             
             Box(modifier = Modifier.width(totalGraphWidth).height(24.dp)) {
                 sorted.forEachIndexed { i, r ->
-                    val x = nodeSpacing * i
+                    val x = graphLeftPadding + nodeSpacing * i
                     val startPadding = (x - 20.dp).coerceAtLeast(0.dp)
                     Text(
                         text = dateFormat.format(Date(r.date)),
