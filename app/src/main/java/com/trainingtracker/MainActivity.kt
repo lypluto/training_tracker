@@ -8,9 +8,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Surface
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.lifecycleScope
+import com.trainingtracker.data.importFromCsv
 import com.trainingtracker.data.seedDefaultDataIfNeeded
 import com.trainingtracker.ui.nav.TrainingTrackerNav
 import com.trainingtracker.ui.theme.TrainingTrackerTheme
+import java.io.File
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
@@ -20,6 +22,15 @@ class MainActivity : ComponentActivity() {
         val app = application as TrainingTrackerApp
         lifecycleScope.launch {
             seedDefaultDataIfNeeded(app.database)
+            // One-time import: if this file exists, import CSV then delete it (no UI).
+            val importFile = getExternalFilesDir(null)?.let { File(it, "training_tracker_import.csv") }
+            if (importFile != null && importFile.exists()) {
+                try {
+                    val csv = importFile.readText()
+                    importFromCsv(app.database, csv)
+                    importFile.delete()
+                } catch (_: Exception) { }
+            }
         }
         setContent {
             val savedLang = getSharedPreferences("app", MODE_PRIVATE).getString("app_lang", "bi") ?: "bi"

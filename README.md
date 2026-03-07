@@ -15,6 +15,28 @@ Default exercises:
 
 Data is stored locally (Room database). Future: optional Google account sync.
 
+### One-time import of historical data (no UI)
+
+The app does **not** show an import button. For a one-time load of past data:
+
+1. **Prepare a CSV file** named `training_tracker_import.csv` with columns:
+   - `body_part` — e.g. `Chest`, `Back`, `胸`, `背`
+   - `exercise` — e.g. `Bench Press`, `卧推`, `Lat Pulldown`
+   - `date` — e.g. `2024-01-15` or `01/15/2024`
+   - `weight_kg` — weight in kg
+
+   Use the exact body part and exercise names as in the app (English or 中文). See `import_sample.csv` for an example.
+
+2. **Put the file on the phone** (USB debugging required):
+   ```bash
+   adb push training_tracker_import.csv /sdcard/Android/data/com.trainingtracker/files/
+   ```
+   (If that path fails, try: `adb push training_tracker_import.csv /storage/emulated/0/Android/data/com.trainingtracker/files/`)
+
+3. **Open the Training Tracker app.** On startup it will import the CSV into the DB and then delete the file. No UI; one-time only.
+
+You can use the script `scripts/prepare_import.py` to convert your own table/CSV/Excel into this CSV format (see script help).
+
 ## Requirements
 
 - **Android**: minSdk 24, targetSdk 36 (Android 16). Tested on Samsung S22, One UI 8.0, Android 16.

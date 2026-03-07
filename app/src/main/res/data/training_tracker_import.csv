@@ -1,0 +1,102 @@
+body_part,exercise,date,weight_kg,weight_lb
+Chest,Bench Press,10/13/2025,,119
+Chest,Incline Press,10/13/2025,,79
+Chest,Cable Crossover,10/13/2025,,50
+Chest,Bench Press,10/17/2025,,119
+Chest,Incline Press,10/17/2025,,94
+Chest,Cable Crossover,10/17/2025,,50
+Chest,Bench Press,10/20/2025,,121.5
+Chest,Incline Press,10/20/2025,,81.5
+Chest,Cable Crossover,10/20/2025,,52.5
+Chest,Bench Press,10/24/2025,,124
+Chest,Incline Press,10/24/2025,,94
+Chest,Cable Crossover,10/24/2025,,60
+Chest,Bench Press,10/27/2025,,126.5
+Chest,Incline Press,10/27/2025,,81.5
+Chest,Cable Crossover,10/27/2025,,60
+Chest,Bench Press,10/31/2025,,126.5
+Chest,Incline Press,10/31/2025,,81.5
+Chest,Cable Crossover,10/31/2025,,60
+Chest,Bench Press,11/3/2025,,126.5
+Chest,Incline Press,11/3/2025,,94
+Chest,Cable Crossover,11/3/2025,,65
+Chest,Bench Press,11/7/2025,,129
+Chest,Incline Press,11/7/2025,,96.5
+Chest,Cable Crossover,11/7/2025,,65
+Chest,Bench Press,11/10/2025,,129
+Chest,Incline Press,11/10/2025,,99
+Chest,Cable Crossover,11/10/2025,,65
+Chest,Bench Press,11/11/2025,,124
+Chest,Incline Press,11/11/2025,,99
+Chest,Cable Crossover,11/11/2025,,60
+Chest,Bench Press,12/12/2025,,124
+Chest,Incline Press,12/12/2025,,99
+Chest,Cable Crossover,12/12/2025,,60
+Chest,Bench Press,12/15/2025,,134
+Chest,Incline Press,12/15/2025,,104
+Chest,Cable Crossover,12/15/2025,,65
+Chest,Bench Press,12/19/2025,,134
+Chest,Incline Press,12/19/2025,,104
+Chest,Cable Crossover,12/19/2025,,65
+Chest,Bench Press,1/2/2026,,134
+Chest,Incline Press,1/2/2026,,104
+Chest,Cable Crossover,1/2/2026,,65
+Chest,Bench Press,1/5/2026,,134
+Chest,Incline Press,1/5/2026,,106.5
+Chest,Cable Crossover,1/5/2026,,65
+Chest,Bench Press,1/8/2026,,134
+Chest,Incline Press,1/8/2026,,109
+Chest,Cable Crossover,1/8/2026,,66.25
+Chest,Bench Press,1/12/2026,,134
+Chest,Incline Press,1/12/2026,,109
+Chest,Cable Crossover,1/12/2026,,66.25
+Chest,Bench Press,1/16/2026,,134
+Chest,Incline Press,1/16/2026,,104
+Chest,Cable Crossover,1/16/2026,,67.5
+Chest,Bench Press,1/23/2026,,129
+Chest,Incline Press,1/23/2026,,104
+Chest,Cable Crossover,1/23/2026,,67.5
+Back,Lat Pulldown,10/11/2025,,40
+Back,Seated Row,10/11/2025,,40
+Back,Lat Pulldown,10/21/2025,,50
+Back,Seated Row,10/21/2025,,50
+Back,Lat Pulldown,10/25/2025,,60
+Back,Seated Row,10/25/2025,,60
+Back,Lat Pulldown,11/6/2025,,80
+Back,Seated Row,11/6/2025,,80
+Back,Lat Pulldown,11/9/2025,,80
+Back,Seated Row,11/9/2025,,75
+Back,Lat Pulldown,12/18/2025,,82.5
+Back,Seated Row,12/18/2025,,80
+Back,Lat Pulldown,1/7/2026,,75
+Back,Seated Row,1/7/2026,,70
+Back,Lat Pulldown,1/14/2026,,82.5
+Back,Seated Row,1/14/2026,,80
+Back,Lat Pulldown,1/24/2026,,85
+Back,Seated Row,1/24/2026,,80
+Back,Lat Pulldown,2/21/2026,,90
+Back,Seated Row,2/21/2026,,80
+Shoulders,杠铃推肩,10/18/2025,,54
+Shoulders,Lateral Raise,10/18/2025,,10
+Shoulders,Cable Lateral Raise,10/18/2025,,10
+Shoulders,杠铃推肩,10/22/2025,,56.5
+Shoulders,Lateral Raise,10/22/2025,,10
+Shoulders,Cable Lateral Raise,10/22/2025,,10
+Shoulders,Seated Dumbbell Press,11/8/2025,,25
+Shoulders,Lateral Raise,11/8/2025,,10
+Shoulders,Cable Lateral Raise,11/8/2025,,10
+Shoulders,Seated Dumbbell Press,12/3/2025,,25
+Shoulders,Lateral Raise,12/3/2025,,10
+Shoulders,Cable Lateral Raise,12/3/2025,,11.25
+Shoulders,Seated Dumbbell Press,12/12/2025,,25
+Shoulders,Lateral Raise,12/12/2025,,10
+Shoulders,Cable Lateral Raise,12/12/2025,,12.5
+Shoulders,Seated Dumbbell Press,1/3/2026,,25
+Shoulders,Lateral Raise,1/3/2026,,10
+Shoulders,Cable Lateral Raise,1/3/2026,,10
+Arms,哑铃弯举,10/13/2025,,15
+Arms,坐姿单边哑铃弯举,10/13/2025,,15
+Arms,绳索弯举,10/13/2025,,15
+Arms,哑铃弯举,10/26/2025,,15
+Arms,坐姿单边哑铃弯举,10/26/2025,,15
+Arms,绳索弯举,10/26/2025,,20

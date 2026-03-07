@@ -16,6 +16,7 @@
     <string name="weight_kg">Weight (kg)</string>
     <string name="weight_lb">Weight (lb)</string>
     <string name="save_record">Save record</string>
+    <string name="edit_record">Edit record</string>
     <string name="no_records_yet">No records yet. Add one below.</string>
     <string name="select_date">Select date</string>
     <string name="year">Year</string>
@@ -27,4 +28,9 @@
     <string name="add_exercise_content">Add exercise</string>
     <string name="lang_en">EN</string>
     <string name="lang_zh">中文</string>
+    <string name="import_data">Import data</string>
+    <string name="import_csv_hint">Paste CSV: body_part, exercise, date, weight_kg. Use English or 中文 names. Date: yyyy-MM-dd or MM/dd/yyyy.</string>
+    <string name="import_btn">Import</string>
+    <string name="import_result">Imported %1$d records. %2$d skipped.</string>
+    <string name="import_format_example">Example:\nChest,Bench Press,2024-01-15,60\n胸,卧推,2024-01-20,62.5</string>
 </resources>

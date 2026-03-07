@@ -14,6 +14,7 @@
     <string name="date">日期</string>
     <string name="weight_kg">重量（kg）</string>
     <string name="save_record">保存记录</string>
+    <string name="edit_record">编辑记录</string>
     <string name="no_records_yet">暂无记录，请在下方添加。</string>
     <string name="select_date">选择日期</string>
     <string name="year">年</string>
@@ -25,4 +26,9 @@
     <string name="add_exercise_content">添加动作</string>
     <string name="lang_en">EN</string>
     <string name="lang_zh">中文</string>
+    <string name="import_data">导入数据</string>
+    <string name="import_csv_hint">粘贴 CSV：部位、动作、日期、重量(kg)。可用英文或中文名。日期格式：yyyy-MM-dd 或 MM/dd/yyyy。</string>
+    <string name="import_btn">导入</string>
+    <string name="import_result">已导入 %1$d 条记录，%2$d 条跳过。</string>
+    <string name="import_format_example">示例：\nChest,Bench Press,2024-01-15,60\n胸,卧推,2024-01-20,62.5</string>
 </resources>

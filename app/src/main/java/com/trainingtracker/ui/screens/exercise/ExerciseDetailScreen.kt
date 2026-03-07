@@ -1,6 +1,5 @@
 package com.trainingtracker.ui.screens.exercise
 
-import java.text.SimpleDateFormat
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -8,10 +7,10 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -31,33 +30,31 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExposedDropdownMenuBox
+import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MenuAnchorType
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.material3.Switch
-import androidx.compose.material3.ExposedDropdownMenuBox
-import androidx.compose.material3.ExposedDropdownMenuDefaults
-import androidx.compose.material3.MenuAnchorType
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableDoubleStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -65,15 +62,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.drawText
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -81,6 +78,7 @@ import com.trainingtracker.R
 import com.trainingtracker.data.AppDatabase
 import com.trainingtracker.data.entity.WeightRecordEntity
 import kotlinx.coroutines.launch
+import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
 import java.util.Locale
@@ -103,6 +101,7 @@ fun ExerciseDetailScreen(
     var isLb by remember { mutableStateOf(true) }
     var showDatePicker by remember { mutableStateOf(false) }
     var isEditMode by remember { mutableStateOf(false) }
+    var recordToEdit by remember { mutableStateOf<WeightRecordEntity?>(null) }
     val scope = rememberCoroutineScope()
     val exerciseEntity = remember(exerciseId) { mutableStateOf<com.trainingtracker.data.entity.ExerciseEntity?>(null) }
     androidx.compose.runtime.LaunchedEffect(exerciseId) {
@@ -215,7 +214,11 @@ fun ExerciseDetailScreen(
                             onValueChange = { weightInput = it },
                             label = { Text(weightStr) },
                             modifier = Modifier.weight(1f),
-                            singleLine = true
+                            singleLine = true,
+                            keyboardOptions = KeyboardOptions(
+                                keyboardType = KeyboardType.Decimal,
+                                imeAction = ImeAction.Done
+                            )
                         )
                     }
                     if (showDatePicker) {
@@ -271,6 +274,7 @@ fun ExerciseDetailScreen(
                     record = record,
                     isLb = isLb,
                     isEditMode = isEditMode,
+                    onClick = { recordToEdit = record },
                     onLongClick = { isEditMode = true },
                     onDelete = {
                         scope.launch { weightRecordDao.delete(record) }
@@ -278,6 +282,22 @@ fun ExerciseDetailScreen(
                 )
             }
         }
+    }
+
+    recordToEdit?.let { record ->
+        EditRecordDialog(
+            record = record,
+            isLb = isLb,
+            onDismiss = { recordToEdit = null },
+            onSave = { newDate, newKg, newLb ->
+                scope.launch {
+                    weightRecordDao.update(
+                        record.copy(date = newDate, weightKg = newKg, weightLb = newLb)
+                    )
+                    recordToEdit = null
+                }
+            }
+        )
     }
 }
 
@@ -287,6 +307,7 @@ private fun RecordItem(
     record: WeightRecordEntity,
     isLb: Boolean,
     isEditMode: Boolean,
+    onClick: () -> Unit,
     onLongClick: () -> Unit,
     onDelete: () -> Unit
 ) {
@@ -313,7 +334,7 @@ private fun RecordItem(
                     if (isEditMode) rotationZ = rotation
                 }
                 .combinedClickable(
-                    onClick = { },
+                    onClick = onClick,
                     onLongClick = onLongClick
                 ),
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
@@ -499,6 +520,86 @@ private fun WeightChart(
             }
         }
     }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun EditRecordDialog(
+    record: WeightRecordEntity,
+    isLb: Boolean,
+    onDismiss: () -> Unit,
+    onSave: (dateMs: Long, weightKg: Double, weightLb: Double) -> Unit
+) {
+    var editDateMs by remember(record.id) { mutableStateOf(record.date) }
+    var weightInput by remember(record.id) {
+        mutableStateOf(if (isLb) String.format(Locale.US, "%.2f", record.weightLb) else String.format(Locale.US, "%.2f", record.weightKg))
+    }
+    var showDatePicker by remember { mutableStateOf(false) }
+    val dateStr = stringResource(R.string.date)
+    val weightStr = if (isLb) stringResource(R.string.weight_lb) else stringResource(R.string.weight_kg)
+    val saveStr = stringResource(R.string.save_record)
+    val cancelStr = stringResource(R.string.cancel)
+
+    if (showDatePicker) {
+        DatePickerDialog(
+            initialMs = editDateMs,
+            onDismiss = { showDatePicker = false },
+            onDateSelected = { editDateMs = it; showDatePicker = false }
+        )
+    }
+
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.edit_record)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Box(modifier = Modifier.fillMaxWidth()) {
+                    OutlinedTextField(
+                        value = fullDateFormat.format(Date(editDateMs)),
+                        onValueChange = { },
+                        readOnly = true,
+                        label = { Text(dateStr) },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Box(
+                        modifier = Modifier
+                            .matchParentSize()
+                            .clickable { showDatePicker = true }
+                    )
+                }
+                OutlinedTextField(
+                    value = weightInput,
+                    onValueChange = { weightInput = it },
+                    label = { Text(weightStr) },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(
+                        keyboardType = KeyboardType.Decimal,
+                        imeAction = ImeAction.Done
+                    )
+                )
+            }
+        },
+        confirmButton = {
+            androidx.compose.material3.TextButton(
+                onClick = {
+                    val w = weightInput.toDoubleOrNull() ?: 0.0
+                    if (w > 0) {
+                        val kg = if (isLb) w / 2.20462 else w
+                        val lb = if (isLb) w else w * 2.20462
+                        onSave(editDateMs, kg, lb)
+                    }
+                }
+            ) {
+                Text(saveStr)
+            }
+        },
+        dismissButton = {
+            androidx.compose.material3.TextButton(onClick = onDismiss) {
+                Text(cancelStr)
+            }
+        }
+    )
 }
 
 @OptIn(ExperimentalMaterial3Api::class)

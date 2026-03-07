@@ -5,6 +5,7 @@ import androidx.room.Delete
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
+import androidx.room.Update
 import com.trainingtracker.data.entity.WeightRecordEntity
 import kotlinx.coroutines.flow.Flow
 
@@ -18,6 +19,12 @@ interface WeightRecordDao {
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insert(record: WeightRecordEntity): Long
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertAll(records: List<WeightRecordEntity>)
+
+    @Update
+    suspend fun update(record: WeightRecordEntity)
 
     @Delete
     suspend fun delete(record: WeightRecordEntity)
