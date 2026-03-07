@@ -24,7 +24,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import com.trainingtracker.R
 
-private const val SPLASH_DURATION_MS = 4500
+private const val SPLASH_DURATION_MS = 3000
 
 @Composable
 fun SplashScreen(onFinish: () -> Unit) {

@@ -4,6 +4,7 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.getValue
@@ -39,8 +40,20 @@ class MainActivity : ComponentActivity() {
         }
         setContent {
             var showSplash by remember { mutableStateOf(true) }
-            val savedLang = getSharedPreferences("app", MODE_PRIVATE).getString("app_lang", "bi") ?: "bi"
-            TrainingTrackerTheme {
+            val prefs = getSharedPreferences("app", MODE_PRIVATE)
+            val savedLang = prefs.getString("app_lang", "bi") ?: "bi"
+            var themePref by remember {
+                mutableStateOf(prefs.getString("app_theme", "system") ?: "system")
+            }
+            var stylePref by remember {
+                mutableStateOf(prefs.getString("app_style", "blue") ?: "blue")
+            }
+            val isDarkTheme = when (themePref) {
+                "dark" -> true
+                "light" -> false
+                else -> isSystemInDarkTheme()
+            }
+            TrainingTrackerTheme(darkTheme = isDarkTheme, stylePref = stylePref) {
                 if (showSplash) {
                     SplashScreen(onFinish = { showSplash = false })
                 } else {
@@ -48,9 +61,18 @@ class MainActivity : ComponentActivity() {
                         TrainingTrackerNav(
                             database = app.database,
                             currentLanguage = savedLang,
+                            themePref = themePref,
+                            onThemeChange = {
+                                themePref = it
+                                prefs.edit().putString("app_theme", it).apply()
+                            },
+                            stylePref = stylePref,
+                            onStyleChange = {
+                                stylePref = it
+                                prefs.edit().putString("app_style", it).apply()
+                            },
                             onLanguageChange = { lang ->
-                                getSharedPreferences("app", MODE_PRIVATE).edit()
-                                    .putString("app_lang", lang).apply()
+                                prefs.edit().putString("app_lang", lang).apply()
                                 recreate()
                             }
                         )

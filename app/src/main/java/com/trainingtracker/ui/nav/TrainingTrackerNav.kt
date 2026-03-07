@@ -15,6 +15,10 @@ import com.trainingtracker.ui.screens.home.HomeScreen
 fun TrainingTrackerNav(
     database: AppDatabase,
     currentLanguage: String,
+    themePref: String,
+    onThemeChange: (String) -> Unit,
+    stylePref: String,
+    onStyleChange: (String) -> Unit,
     onLanguageChange: (String) -> Unit = {}
 ) {
     val navController = rememberNavController()
@@ -26,6 +30,10 @@ fun TrainingTrackerNav(
             HomeScreen(
                 database = database,
                 currentLanguage = currentLanguage,
+                themePref = themePref,
+                onThemeChange = onThemeChange,
+                stylePref = stylePref,
+                onStyleChange = onStyleChange,
                 onBodyPartClick = { id -> navController.navigate("bodypart/$id") },
                 onAddCustom = { navController.navigate("home") },
                 onLanguageChange = onLanguageChange

@@ -578,10 +578,10 @@ private fun WeightChart(
                     val path = Path()
                     path.moveTo(points[0].x, points[0].y)
                     points.drop(1).forEach { path.lineTo(it.x, it.y) }
-                    drawPath(path, lineColor, style = Stroke(width = 4f, cap = StrokeCap.Round))
+                    drawPath(path, lineColor, style = Stroke(width = 6f, cap = StrokeCap.Round))
                     
                     points.forEachIndexed { i, p ->
-                        drawCircle(dotColor, radius = 6f, center = p)
+                        drawCircle(dotColor, radius = 10f, center = p)
                         drawText(
                             textMeasurer = textMeasurer,
                             text = String.format(Locale.US, "%.1f", values[i]),

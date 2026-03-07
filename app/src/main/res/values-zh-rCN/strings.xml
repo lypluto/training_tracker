@@ -35,4 +35,18 @@
     <string name="more">更多</string>
     <string name="year_all">全部</string>
     <string name="year_filter">年份</string>
+    <string name="settings">设置</string>
+    <string name="theme">主题</string>
+    <string name="theme_light">浅色</string>
+    <string name="theme_dark">深色</string>
+    <string name="theme_system">跟随系统</string>
+    <string name="style">风格</string>
+    <string name="style_orange">橙色</string>
+    <string name="style_blue">蓝色</string>
+    <string name="style_green">绿色</string>
+    <string name="language">语言</string>
+    <string name="help">帮助</string>
+    <string name="about">关于</string>
+    <string name="help_content">• 点击身体部位查看该部位下的动作。\n• 点击动作可查看进度并添加重量记录。\n• 使用图表查看一段时间内的进度。\n• 使用年份筛选查看某年的记录。\n• 点击「更多」加载更多历史记录。\n• 长按身体部位或记录可删除（需先进入编辑模式）。\n• 点击某条记录可编辑日期或重量。</string>
+    <string name="about_content">训练追踪帮助您按身体部位和动作记录并追踪力量训练重量，并通过图表查看进度。</string>
 </resources>

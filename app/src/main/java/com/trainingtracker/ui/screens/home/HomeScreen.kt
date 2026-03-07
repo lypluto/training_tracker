@@ -26,17 +26,26 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Help
+import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalDrawerSheet
+import androidx.compose.material3.ModalNavigationDrawer
+import androidx.compose.material3.NavigationDrawerItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.rememberDrawerState
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -60,6 +69,10 @@ import kotlinx.coroutines.launch
 fun HomeScreen(
     database: AppDatabase,
     currentLanguage: String,
+    themePref: String,
+    onThemeChange: (String) -> Unit,
+    stylePref: String,
+    onStyleChange: (String) -> Unit,
     onBodyPartClick: (Long) -> Unit,
     onAddCustom: () -> Unit,
     onLanguageChange: (String) -> Unit = {}
@@ -68,7 +81,10 @@ fun HomeScreen(
     val bodyParts by bodyPartDao.getAllFlow().collectAsState(initial = emptyList())
     var showAddDialog by remember { mutableStateOf(false) }
     var isEditMode by remember { mutableStateOf(false) }
+    var showHelp by remember { mutableStateOf(false) }
+    var showAbout by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
+    val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
 
     if (showAddDialog) {
         AddBodyPartDialog(
@@ -85,15 +101,184 @@ fun HomeScreen(
         )
     }
 
+    if (showHelp) {
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { showHelp = false },
+            title = { Text(stringResource(R.string.help)) },
+            text = { Text(stringResource(R.string.help_content)) },
+            confirmButton = {
+                androidx.compose.material3.TextButton(onClick = { showHelp = false }) {
+                    Text(stringResource(R.string.ok))
+                }
+            }
+        )
+    }
+
+    if (showAbout) {
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { showAbout = false },
+            title = { Text(stringResource(R.string.about)) },
+            text = {
+                Column {
+                    Text(stringResource(R.string.about_content))
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text(
+                        "Version ${com.trainingtracker.BuildConfig.VERSION_NAME}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            },
+            confirmButton = {
+                androidx.compose.material3.TextButton(onClick = { showAbout = false }) {
+                    Text(stringResource(R.string.ok))
+                }
+            }
+        )
+    }
+
+    ModalNavigationDrawer(
+        drawerState = drawerState,
+        drawerContent = {
+            ModalDrawerSheet {
+                Spacer(modifier = Modifier.height(12.dp))
+                Text(
+                    stringResource(R.string.settings),
+                    style = MaterialTheme.typography.titleLarge,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.padding(horizontal = 28.dp, vertical = 8.dp)
+                )
+                Text(
+                    stringResource(R.string.theme),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 28.dp, vertical = 4.dp)
+                )
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 24.dp, vertical = 4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    listOf(
+                        "light" to stringResource(R.string.theme_light),
+                        "dark" to stringResource(R.string.theme_dark),
+                        "system" to stringResource(R.string.theme_system)
+                    ).forEach { (value, label) ->
+                        val selected = themePref == value
+                        Surface(
+                            shape = MaterialTheme.shapes.small,
+                            color = if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant,
+                            onClick = {
+                                onThemeChange(value)
+                            }
+                        ) {
+                            Text(
+                                label,
+                                style = MaterialTheme.typography.labelMedium,
+                                color = if (selected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
+                            )
+                        }
+                    }
+                }
+                Text(
+                    stringResource(R.string.style),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 28.dp, vertical = 4.dp)
+                )
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 24.dp, vertical = 4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    listOf(
+                        "orange" to stringResource(R.string.style_orange),
+                        "blue" to stringResource(R.string.style_blue),
+                        "green" to stringResource(R.string.style_green)
+                    ).forEach { (value, label) ->
+                        val selected = stylePref == value
+                        Surface(
+                            shape = MaterialTheme.shapes.small,
+                            color = if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant,
+                            onClick = { onStyleChange(value) }
+                        ) {
+                            Text(
+                                label,
+                                style = MaterialTheme.typography.labelMedium,
+                                color = if (selected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
+                            )
+                        }
+                    }
+                }
+                Text(
+                    stringResource(R.string.language),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 28.dp, vertical = 4.dp)
+                )
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 24.dp, vertical = 4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    listOf(
+                        "en" to stringResource(R.string.lang_en),
+                        "zh" to stringResource(R.string.lang_zh),
+                        "bi" to "BI"
+                    ).forEach { (value, label) ->
+                        val selected = currentLanguage == value
+                        Surface(
+                            shape = MaterialTheme.shapes.small,
+                            color = if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant,
+                            onClick = {
+                                onLanguageChange(value)
+                            }
+                        ) {
+                            Text(
+                                label,
+                                style = MaterialTheme.typography.labelMedium,
+                                color = if (selected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
+                            )
+                        }
+                    }
+                }
+                HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
+                NavigationDrawerItem(
+                    icon = { Icon(Icons.Default.Help, contentDescription = null) },
+                    label = { Text(stringResource(R.string.help)) },
+                    selected = false,
+                    onClick = {
+                        scope.launch { drawerState.close() }
+                        showHelp = true
+                    }
+                )
+                NavigationDrawerItem(
+                    icon = { Icon(Icons.Default.Info, contentDescription = null) },
+                    label = { Text(stringResource(R.string.about)) },
+                    selected = false,
+                    onClick = {
+                        scope.launch { drawerState.close() }
+                        showAbout = true
+                    }
+                )
+            }
+        }
+    ) {
     Scaffold(
         topBar = {
             TopAppBar(
                 title = { Text(stringResource(R.string.title_training_tracker)) },
-                actions = {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        LanguageButton("EN", currentLanguage == "en") { onLanguageChange("en") }
-                        LanguageButton("ZH", currentLanguage == "zh") { onLanguageChange("zh") }
-                        LanguageButton("BI", currentLanguage == "bi") { onLanguageChange("bi") }
+                navigationIcon = {
+                    IconButton(onClick = {
+                        scope.launch { drawerState.open() }
+                    }) {
+                        Icon(Icons.Default.Menu, contentDescription = stringResource(R.string.settings))
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
@@ -140,18 +325,7 @@ fun HomeScreen(
             }
         }
     }
-}
-
-@Composable
-private fun LanguageButton(label: String, isSelected: Boolean, onClick: () -> Unit) {
-    Text(
-        text = label,
-        style = if (isSelected) MaterialTheme.typography.labelLarge else MaterialTheme.typography.labelMedium,
-        color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
-        modifier = Modifier
-            .clickable(onClick = onClick)
-            .padding(8.dp)
-    )
+    }
 }
 
 @OptIn(ExperimentalFoundationApi::class)
