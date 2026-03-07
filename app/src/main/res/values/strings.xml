@@ -33,4 +33,8 @@
     <string name="import_btn">Import</string>
     <string name="import_result">Imported %1$d records. %2$d skipped.</string>
     <string name="import_format_example">Example:\nChest,Bench Press,2024-01-15,60\n胸,卧推,2024-01-20,62.5</string>
+    <string name="history_records">History Records</string>
+    <string name="more">More</string>
+    <string name="year_all">All</string>
+    <string name="year_filter">Year</string>
 </resources>

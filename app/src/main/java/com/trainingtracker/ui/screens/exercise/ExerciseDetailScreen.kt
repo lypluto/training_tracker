@@ -102,7 +102,29 @@ fun ExerciseDetailScreen(
     var showDatePicker by remember { mutableStateOf(false) }
     var isEditMode by remember { mutableStateOf(false) }
     var recordToEdit by remember { mutableStateOf<WeightRecordEntity?>(null) }
+    var selectedYear by remember { mutableStateOf<Int?>(null) }
+    var displayCount by remember { mutableStateOf(10) }
     val scope = rememberCoroutineScope()
+    val filteredRecords = remember(records, selectedYear) {
+        records
+            .filter { r ->
+                selectedYear == null || Calendar.getInstance().apply { timeInMillis = r.date }.get(Calendar.YEAR) == selectedYear
+            }
+            .sortedByDescending { it.date }
+    }
+    val recordsForList = remember(filteredRecords, displayCount) {
+        filteredRecords.take(displayCount)
+    }
+    val availableYears = remember(records) {
+        records.map { r ->
+            val c = Calendar.getInstance()
+            c.timeInMillis = r.date
+            c.get(Calendar.YEAR)
+        }.distinct().sortedDescending()
+    }
+    androidx.compose.runtime.LaunchedEffect(selectedYear) {
+        displayCount = 10
+    }
     val exerciseEntity = remember(exerciseId) { mutableStateOf<com.trainingtracker.data.entity.ExerciseEntity?>(null) }
     androidx.compose.runtime.LaunchedEffect(exerciseId) {
         exerciseEntity.value = database.exerciseDao().getById(exerciseId)
@@ -174,7 +196,7 @@ fun ExerciseDetailScreen(
                     
                     Spacer(modifier = Modifier.height(8.dp))
                     WeightChart(
-                        records = records,
+                        records = filteredRecords,
                         isLb = isLb,
                         modifier = Modifier
                             .fillMaxWidth()
@@ -261,15 +283,60 @@ fun ExerciseDetailScreen(
                     Spacer(modifier = Modifier.height(24.dp))
                     HorizontalDivider()
                     Spacer(modifier = Modifier.height(16.dp))
-                    Text(
-                        "History Records",
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            stringResource(R.string.history_records),
+                            style = MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        var yearMenuExpanded by remember { mutableStateOf(false) }
+                        ExposedDropdownMenuBox(
+                            expanded = yearMenuExpanded,
+                            onExpandedChange = { yearMenuExpanded = it }
+                        ) {
+                            OutlinedTextField(
+                                value = (selectedYear?.toString() ?: stringResource(R.string.year_all)),
+                                onValueChange = { },
+                                readOnly = true,
+                                label = { Text(stringResource(R.string.year_filter)) },
+                                modifier = Modifier
+                                    .menuAnchor(MenuAnchorType.PrimaryNotEditable, true)
+                                    .width(120.dp),
+                                textStyle = MaterialTheme.typography.bodyMedium,
+                                trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = yearMenuExpanded) }
+                            )
+                            ExposedDropdownMenu(
+                                expanded = yearMenuExpanded,
+                                onDismissRequest = { yearMenuExpanded = false }
+                            ) {
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.year_all)) },
+                                    onClick = {
+                                        selectedYear = null
+                                        yearMenuExpanded = false
+                                    }
+                                )
+                                availableYears.forEach { y ->
+                                    DropdownMenuItem(
+                                        text = { Text(y.toString()) },
+                                        onClick = {
+                                            selectedYear = y
+                                            yearMenuExpanded = false
+                                        }
+                                    )
+                                }
+                            }
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(8.dp))
                 }
             }
 
-            items(records.sortedByDescending { it.date }, key = { it.id }) { record ->
+            items(recordsForList, key = { it.id }) { record ->
                 RecordItem(
                     record = record,
                     isLb = isLb,
@@ -280,6 +347,18 @@ fun ExerciseDetailScreen(
                         scope.launch { weightRecordDao.delete(record) }
                     }
                 )
+            }
+            if (filteredRecords.isNotEmpty() && filteredRecords.size > displayCount) {
+                item(key = "more") {
+                    androidx.compose.material3.OutlinedButton(
+                        onClick = { displayCount += 10 },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(16.dp)
+                    ) {
+                        Text(stringResource(R.string.more))
+                    }
+                }
             }
         }
     }

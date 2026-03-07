@@ -31,4 +31,8 @@
     <string name="import_btn">导入</string>
     <string name="import_result">已导入 %1$d 条记录，%2$d 条跳过。</string>
     <string name="import_format_example">示例：\nChest,Bench Press,2024-01-15,60\n胸,卧推,2024-01-20,62.5</string>
+    <string name="history_records">历史记录</string>
+    <string name="more">更多</string>
+    <string name="year_all">全部</string>
+    <string name="year_filter">年份</string>
 </resources>
