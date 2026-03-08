@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <!-- Barbell overhead / shoulders -->
+    <path
+        android:fillColor="#000000"
+        android:pathData="M3,10h2v4H3V10zM19,10h2v4h-2V10zM7,8h10v8H7V8zM9,10v4h6v-4H9zM12,4v2h4v2h-6V4h2z"/>
+</vector>
