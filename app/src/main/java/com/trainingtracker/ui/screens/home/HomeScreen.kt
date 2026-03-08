@@ -383,7 +383,16 @@ private fun BodyPartCard(
                     colorFilter = ColorFilter.tint(MaterialTheme.colorScheme.onPrimaryContainer)
                 )
                 Spacer(modifier = Modifier.height(8.dp))
-                if (currentLanguage == "bi" || currentLanguage == "en") {
+                if (currentLanguage == "zh") {
+                    Text(
+                        text = part.nameZh ?: part.name,
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                        textAlign = TextAlign.Center
+                    )
+                } else {
                     Text(
                         text = part.name,
                         style = MaterialTheme.typography.titleMedium,
@@ -392,19 +401,17 @@ private fun BodyPartCard(
                         overflow = TextOverflow.Ellipsis,
                         textAlign = TextAlign.Center
                     )
-                }
-                if ((currentLanguage == "bi" || currentLanguage == "zh") && part.nameZh != null) {
-                    if (currentLanguage == "bi" || currentLanguage == "en") {
+                    if (currentLanguage == "bi" && part.nameZh != null) {
                         Spacer(modifier = Modifier.height(2.dp))
+                        Text(
+                            text = part.nameZh,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f),
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                            textAlign = TextAlign.Center
+                        )
                     }
-                    Text(
-                        text = part.nameZh,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f),
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                        textAlign = TextAlign.Center
-                    )
                 }
             }
         }
@@ -423,7 +430,7 @@ private fun BodyPartCard(
             ) {
                 Icon(
                     imageVector = Icons.Default.Close,
-                    contentDescription = "Delete",
+                    contentDescription = stringResource(R.string.delete),
                     modifier = Modifier.size(16.dp)
                 )
             }
@@ -466,6 +473,7 @@ private fun AddBodyPartDialog(
     val addBodyPart = stringResource(R.string.add_body_part)
     val nameHintChest = stringResource(R.string.name_hint_chest)
     val nameZhOptional = stringResource(R.string.name_zh_optional)
+    val nameHint = stringResource(R.string.name_can_be_english_or_chinese)
     val addStr = stringResource(R.string.add)
     val cancelStr = stringResource(R.string.cancel)
     androidx.compose.material3.AlertDialog(
@@ -477,6 +485,7 @@ private fun AddBodyPartDialog(
                     value = nameEn,
                     onValueChange = { nameEn = it },
                     label = { Text(nameHintChest) },
+                    supportingText = { Text(nameHint) },
                     modifier = Modifier.fillMaxWidth()
                 )
                 Spacer(modifier = Modifier.height(8.dp))

@@ -10,8 +10,12 @@ class TrainingTrackerApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
-        val savedLang = getSharedPreferences("app", MODE_PRIVATE).getString("app_lang", "en") ?: "en"
-        val tag = if (savedLang == "zh") "zh-CN" else savedLang
+        val savedLang = getSharedPreferences("app", MODE_PRIVATE).getString("app_lang", "bi") ?: "bi"
+        val tag = when (savedLang) {
+            "zh" -> "zh-CN"
+            "en" -> "en"
+            else -> "en" // "bi" or unknown: use English for main UI
+        }
         AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(tag))
     }
 }

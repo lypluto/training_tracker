@@ -104,12 +104,13 @@ fun BodyPartDetailScreen(
                     Column {
                         val name = bodyPart?.name ?: ""
                         val nameZh = bodyPart?.nameZh
-                        
-                        if (currentLanguage == "bi" || currentLanguage == "en") {
+                        if (currentLanguage == "zh") {
+                            Text(nameZh ?: name)
+                        } else {
                             Text(name)
-                        }
-                        if ((currentLanguage == "bi" || currentLanguage == "zh") && nameZh != null) {
-                            Text(nameZh, style = MaterialTheme.typography.bodySmall)
+                            if (currentLanguage == "bi" && nameZh != null) {
+                                Text(nameZh, style = MaterialTheme.typography.bodySmall)
+                            }
                         }
                     }
                 },
@@ -219,7 +220,15 @@ private fun ExerciseCard(
                     colorFilter = ColorFilter.tint(MaterialTheme.colorScheme.onPrimaryContainer)
                 )
                 Column(modifier = Modifier.weight(1f)) {
-                    if (currentLanguage == "bi" || currentLanguage == "en") {
+                    if (currentLanguage == "zh") {
+                        Text(
+                            text = exercise.nameZh ?: exercise.name,
+                            style = MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    } else {
                         Text(
                             text = exercise.name,
                             style = MaterialTheme.typography.titleMedium,
@@ -227,15 +236,15 @@ private fun ExerciseCard(
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis
                         )
-                    }
-                    if ((currentLanguage == "bi" || currentLanguage == "zh") && exercise.nameZh != null) {
-                        Text(
-                            text = exercise.nameZh,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f),
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis
-                        )
+                        if (currentLanguage == "bi" && exercise.nameZh != null) {
+                            Text(
+                                text = exercise.nameZh,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f),
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
                     }
                 }
             }
@@ -255,7 +264,7 @@ private fun ExerciseCard(
             ) {
                 Icon(
                     imageVector = Icons.Default.Close,
-                    contentDescription = "Delete",
+                    contentDescription = stringResource(R.string.delete),
                     modifier = Modifier.size(16.dp)
                 )
             }
@@ -298,6 +307,7 @@ private fun AddExerciseDialog(
     var measurementType by remember { mutableStateOf("weight") }
     val addExercise = stringResource(R.string.add_exercise)
     val nameHint = stringResource(R.string.name_hint_bench_press)
+    val nameHintSupport = stringResource(R.string.name_can_be_english_or_chinese)
     val nameZhOpt = stringResource(R.string.name_zh_optional)
     val measurementTypeLabel = stringResource(R.string.measurement_type)
     val measurementWeight = stringResource(R.string.measurement_weight)
@@ -314,6 +324,7 @@ private fun AddExerciseDialog(
                     value = nameEn,
                     onValueChange = { nameEn = it },
                     label = { Text(nameHint) },
+                    supportingText = { Text(nameHintSupport) },
                     modifier = Modifier.fillMaxWidth()
                 )
                 androidx.compose.foundation.layout.Spacer(modifier = Modifier.height(8.dp))

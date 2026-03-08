@@ -5,10 +5,11 @@
     <string name="back">Back</string>
     <string name="add">Add</string>
     <string name="add_body_part">Add body part</string>
-    <string name="name_hint_chest">Name (e.g. Chest)</string>
+    <string name="name_hint_chest">Name (e.g. Chest or 胸)</string>
+    <string name="name_hint_bench_press">Name (e.g. Bench Press or 卧推)</string>
+    <string name="name_can_be_english_or_chinese">Name can be in English or 中文.</string>
     <string name="name_zh_optional">Name 中文 (optional)</string>
     <string name="add_exercise">Add exercise</string>
-    <string name="name_hint_bench_press">Name (e.g. Bench Press)</string>
     <string name="measurement_type">Measurement type</string>
     <string name="measurement_weight">Weight (kg/lb)</string>
     <string name="measurement_time">Time (min)</string>
@@ -57,4 +58,7 @@
     <string name="about">About</string>
     <string name="help_content">• Tap a body part to see exercises.\n• Tap an exercise to view progress and add weight records.\n• Use the chart to track progress over time.\n• Use the year filter to see records for a specific year.\n• Tap \"More\" to load more history records.\n• Long-press a body part or record to delete (when in edit mode).\n• Tap a record to edit date or weight.</string>
     <string name="about_content">Training Tracker helps you log and track your weight training by body part and exercise. View progress over time with charts.</string>
+    <string name="delete">Delete</string>
+    <string name="weight_unit_kg">kg</string>
+    <string name="weight_unit_lb">lb</string>
 </resources>

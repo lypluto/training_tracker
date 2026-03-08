@@ -1,9 +1,11 @@
 package com.trainingtracker
 
+import android.content.Context
 import android.os.Bundle
-import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.appcompat.app.AppCompatActivity
+import androidx.appcompat.app.AppCompatDelegate
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Surface
@@ -12,6 +14,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.core.os.LocaleListCompat
 import androidx.lifecycle.lifecycleScope
 import com.trainingtracker.data.importFromCsv
 import com.trainingtracker.data.seedDefaultDataIfNeeded
@@ -21,7 +24,22 @@ import com.trainingtracker.ui.theme.TrainingTrackerTheme
 import java.io.File
 import kotlinx.coroutines.launch
 
-class MainActivity : ComponentActivity() {
+class MainActivity : AppCompatActivity() {
+    override fun attachBaseContext(newBase: Context) {
+        val prefs = newBase.getSharedPreferences("app", Context.MODE_PRIVATE)
+        val savedLang = prefs.getString("app_lang", "bi") ?: "bi"
+        val tag = when (savedLang) {
+            "zh" -> "zh-CN"
+            "en" -> "en"
+            else -> "en" // "bi" -> use English for main UI
+        }
+        val locale = java.util.Locale.forLanguageTag(tag)
+        val config = newBase.resources.configuration
+        config.setLocale(locale)
+        config.setLocales(android.os.LocaleList(locale))
+        super.attachBaseContext(newBase.createConfigurationContext(config))
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -73,6 +91,13 @@ class MainActivity : ComponentActivity() {
                             },
                             onLanguageChange = { lang ->
                                 prefs.edit().putString("app_lang", lang).apply()
+                                // Apply locale so stringResource() uses the right language after recreate
+                                val tag = when (lang) {
+                                    "zh" -> "zh-CN"
+                                    "en" -> "en"
+                                    else -> "en" // "bi" -> use English for main UI
+                                }
+                                AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(tag))
                                 recreate()
                             }
                         )

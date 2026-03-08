@@ -5,10 +5,11 @@
     <string name="back">返回</string>
     <string name="add">添加</string>
     <string name="add_body_part">添加部位</string>
-    <string name="name_hint_chest">名称（如：胸）</string>
+    <string name="name_hint_chest">名称（如：胸或 Chest）</string>
+    <string name="name_hint_bench_press">名称（如：卧推或 Bench Press）</string>
+    <string name="name_can_be_english_or_chinese">名称可填英文或中文。</string>
     <string name="name_zh_optional">中文名（选填）</string>
     <string name="add_exercise">添加动作</string>
-    <string name="name_hint_bench_press">名称（如：卧推）</string>
     <string name="measurement_type">计量类型</string>
     <string name="measurement_weight">重量（kg/lb）</string>
     <string name="measurement_time">时间（分钟）</string>
@@ -18,7 +19,9 @@
     <string name="progress">进度</string>
     <string name="add_record">添加记录</string>
     <string name="date">日期</string>
+    <string name="weight">重量</string>
     <string name="weight_kg">重量（kg）</string>
+    <string name="weight_lb">重量（lb）</string>
     <string name="save_record">保存记录</string>
     <string name="edit_record">编辑记录</string>
     <string name="no_records_yet">暂无记录，请在下方添加。</string>
@@ -55,4 +58,7 @@
     <string name="about">关于</string>
     <string name="help_content">• 点击身体部位查看该部位下的动作。\n• 点击动作可查看进度并添加重量记录。\n• 使用图表查看一段时间内的进度。\n• 使用年份筛选查看某年的记录。\n• 点击「更多」加载更多历史记录。\n• 长按身体部位或记录可删除（需先进入编辑模式）。\n• 点击某条记录可编辑日期或重量。</string>
     <string name="about_content">训练追踪帮助您按身体部位和动作记录并追踪力量训练重量，并通过图表查看进度。</string>
+    <string name="delete">删除</string>
+    <string name="weight_unit_kg">公斤</string>
+    <string name="weight_unit_lb">磅</string>
 </resources>

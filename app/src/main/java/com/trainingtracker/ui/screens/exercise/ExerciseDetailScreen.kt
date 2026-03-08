@@ -139,12 +139,13 @@ fun ExerciseDetailScreen(
                     Column {
                         val name = ex?.name ?: stringResource(R.string.exercise)
                         val nameZh = ex?.nameZh
-                        
-                        if (currentLanguage == "bi" || currentLanguage == "en") {
+                        if (currentLanguage == "zh") {
+                            Text(nameZh ?: name)
+                        } else {
                             Text(name)
-                        }
-                        if ((currentLanguage == "bi" || currentLanguage == "zh") && nameZh != null) {
-                            Text(nameZh, style = MaterialTheme.typography.bodySmall)
+                            if (currentLanguage == "bi" && nameZh != null) {
+                                Text(nameZh, style = MaterialTheme.typography.bodySmall)
+                            }
                         }
                     }
                 },
@@ -190,13 +191,13 @@ fun ExerciseDetailScreen(
                         )
                         if (measurementType == "weight") {
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text("kg", style = MaterialTheme.typography.labelMedium)
-                                Switch(
-                                    checked = isLb,
-                                    onCheckedChange = { isLb = it },
-                                    modifier = Modifier.padding(horizontal = 4.dp)
-                                )
-                                Text("lb", style = MaterialTheme.typography.labelMedium)
+Text(stringResource(R.string.weight_unit_kg), style = MaterialTheme.typography.labelMedium)
+                            Switch(
+                                checked = isLb,
+                                onCheckedChange = { isLb = it },
+                                modifier = Modifier.padding(horizontal = 4.dp)
+                            )
+                            Text(stringResource(R.string.weight_unit_lb), style = MaterialTheme.typography.labelMedium)
                             }
                         }
                     }
@@ -472,7 +473,7 @@ private fun RecordItem(
             ) {
                 Icon(
                     imageVector = Icons.Default.Close,
-                    contentDescription = "Delete",
+                    contentDescription = stringResource(R.string.delete),
                     modifier = Modifier.size(16.dp).padding(4.dp),
                     tint = MaterialTheme.colorScheme.onError
                 )
