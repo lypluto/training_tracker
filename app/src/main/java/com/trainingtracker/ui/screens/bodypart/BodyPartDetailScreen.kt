@@ -73,7 +73,7 @@ fun BodyPartDetailScreen(
     if (showAddDialog) {
         AddExerciseDialog(
             onDismiss = { showAddDialog = false },
-            onConfirm = { nameEn, nameZh ->
+            onConfirm = { nameEn, nameZh, measurementType ->
                 scope.launch {
                     val order = exerciseDao.nextSortOrder(bodyPartId)
                     exerciseDao.insert(
@@ -81,7 +81,8 @@ fun BodyPartDetailScreen(
                             bodyPartId = bodyPartId,
                             name = nameEn,
                             nameZh = nameZh.ifBlank { null },
-                            sortOrder = order
+                            sortOrder = order,
+                            measurementType = measurementType
                         )
                     )
                     showAddDialog = false
@@ -266,13 +267,18 @@ private fun AddExerciseCard(onClick: () -> Unit) {
 @Composable
 private fun AddExerciseDialog(
     onDismiss: () -> Unit,
-    onConfirm: (nameEn: String, nameZh: String) -> Unit
+    onConfirm: (nameEn: String, nameZh: String, measurementType: String) -> Unit
 ) {
     var nameEn by remember { mutableStateOf("") }
     var nameZh by remember { mutableStateOf("") }
+    var measurementType by remember { mutableStateOf("weight") }
     val addExercise = stringResource(R.string.add_exercise)
     val nameHint = stringResource(R.string.name_hint_bench_press)
     val nameZhOpt = stringResource(R.string.name_zh_optional)
+    val measurementTypeLabel = stringResource(R.string.measurement_type)
+    val measurementWeight = stringResource(R.string.measurement_weight)
+    val measurementTime = stringResource(R.string.measurement_time)
+    val measurementCount = stringResource(R.string.measurement_count)
     val addStr = stringResource(R.string.add)
     val cancelStr = stringResource(R.string.cancel)
     androidx.compose.material3.AlertDialog(
@@ -293,12 +299,41 @@ private fun AddExerciseDialog(
                     label = { Text(nameZhOpt) },
                     modifier = Modifier.fillMaxWidth()
                 )
+                androidx.compose.foundation.layout.Spacer(modifier = Modifier.height(12.dp))
+                Text(
+                    measurementTypeLabel,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                androidx.compose.foundation.layout.Spacer(modifier = Modifier.height(4.dp))
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    listOf(
+                        "weight" to measurementWeight,
+                        "time" to measurementTime,
+                        "count" to measurementCount
+                    ).forEach { (value, label) ->
+                        val selected = measurementType == value
+                        androidx.compose.material3.Surface(
+                            shape = MaterialTheme.shapes.small,
+                            color = if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant,
+                            onClick = { measurementType = value },
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text(
+                                label,
+                                style = MaterialTheme.typography.labelMedium,
+                                color = if (selected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)
+                            )
+                        }
+                    }
+                }
             }
         },
         confirmButton = {
             androidx.compose.material3.TextButton(
                 onClick = {
-                    if (nameEn.isNotBlank()) onConfirm(nameEn.trim(), nameZh.trim())
+                    if (nameEn.isNotBlank()) onConfirm(nameEn.trim(), nameZh.trim(), measurementType)
                 }
             ) {
                 Text(addStr)

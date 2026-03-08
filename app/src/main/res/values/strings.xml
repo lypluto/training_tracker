@@ -9,6 +9,12 @@
     <string name="name_zh_optional">Name 中文 (optional)</string>
     <string name="add_exercise">Add exercise</string>
     <string name="name_hint_bench_press">Name (e.g. Bench Press)</string>
+    <string name="measurement_type">Measurement type</string>
+    <string name="measurement_weight">Weight (kg/lb)</string>
+    <string name="measurement_time">Time (min)</string>
+    <string name="measurement_count">Count (reps)</string>
+    <string name="duration_min">Duration (min)</string>
+    <string name="count_reps">Count</string>
     <string name="progress">Progress</string>
     <string name="add_record">Add record</string>
     <string name="date">Date</string>

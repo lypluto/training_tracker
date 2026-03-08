@@ -22,5 +22,7 @@ data class ExerciseEntity(
     val bodyPartId: Long,
     val name: String,
     val nameZh: String? = null,
-    val sortOrder: Int
+    val sortOrder: Int,
+    /** "weight" | "time" | "count". For records: weight=kg/lb, time=minutes in weightKg, count=value in weightKg */
+    val measurementType: String = "weight"
 )

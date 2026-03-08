@@ -130,6 +130,7 @@ fun ExerciseDetailScreen(
         exerciseEntity.value = database.exerciseDao().getById(exerciseId)
     }
     val ex = exerciseEntity.value
+    val measurementType = ex?.measurementType ?: "weight"
 
     Scaffold(
         topBar = {
@@ -170,7 +171,11 @@ fun ExerciseDetailScreen(
                     val progressStr = stringResource(R.string.progress)
                     val addRecordStr = stringResource(R.string.add_record)
                     val dateStr = stringResource(R.string.date)
-                    val weightStr = if (isLb) stringResource(R.string.weight_lb) else stringResource(R.string.weight_kg)
+                    val valueLabel = when (measurementType) {
+                        "time" -> stringResource(R.string.duration_min)
+                        "count" -> stringResource(R.string.count_reps)
+                        else -> if (isLb) stringResource(R.string.weight_lb) else stringResource(R.string.weight_kg)
+                    }
                     val saveRecordStr = stringResource(R.string.save_record)
                     
                     Row(
@@ -183,20 +188,23 @@ fun ExerciseDetailScreen(
                             style = MaterialTheme.typography.titleMedium,
                             color = MaterialTheme.colorScheme.onSurface
                         )
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text("kg", style = MaterialTheme.typography.labelMedium)
-                            Switch(
-                                checked = isLb,
-                                onCheckedChange = { isLb = it },
-                                modifier = Modifier.padding(horizontal = 4.dp)
-                            )
-                            Text("lb", style = MaterialTheme.typography.labelMedium)
+                        if (measurementType == "weight") {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text("kg", style = MaterialTheme.typography.labelMedium)
+                                Switch(
+                                    checked = isLb,
+                                    onCheckedChange = { isLb = it },
+                                    modifier = Modifier.padding(horizontal = 4.dp)
+                                )
+                                Text("lb", style = MaterialTheme.typography.labelMedium)
+                            }
                         }
                     }
                     
                     Spacer(modifier = Modifier.height(8.dp))
                     WeightChart(
                         records = filteredRecords,
+                        measurementType = measurementType,
                         isLb = isLb,
                         modifier = Modifier
                             .fillMaxWidth()
@@ -234,11 +242,11 @@ fun ExerciseDetailScreen(
                         OutlinedTextField(
                             value = weightInput,
                             onValueChange = { weightInput = it },
-                            label = { Text(weightStr) },
+                            label = { Text(valueLabel) },
                             modifier = Modifier.weight(1f),
                             singleLine = true,
                             keyboardOptions = KeyboardOptions(
-                                keyboardType = KeyboardType.Decimal,
+                                keyboardType = if (measurementType == "count") KeyboardType.Number else KeyboardType.Decimal,
                                 imeAction = ImeAction.Done
                             )
                         )
@@ -254,14 +262,20 @@ fun ExerciseDetailScreen(
                         )
                     }
                     Spacer(modifier = Modifier.height(16.dp))
-                    val weightValue = weightInput.toDoubleOrNull() ?: 0.0
+                    val valueNum = weightInput.toDoubleOrNull() ?: 0.0
                     androidx.compose.material3.Button(
                         onClick = {
                             val date = selectedDateMs ?: System.currentTimeMillis()
-                            if (weightValue > 0) {
+                            if (valueNum > 0 || (measurementType == "count" && valueNum >= 0)) {
                                 scope.launch {
-                                    val kg = if (isLb) weightValue / 2.20462 else weightValue
-                                    val lb = if (isLb) weightValue else weightValue * 2.20462
+                                    val (kg, lb) = when (measurementType) {
+                                        "time" -> Pair(valueNum, 0.0) // minutes in weightKg
+                                        "count" -> Pair(valueNum, 0.0) // count in weightKg
+                                        else -> Pair(
+                                            if (isLb) valueNum / 2.20462 else valueNum,
+                                            if (isLb) valueNum else valueNum * 2.20462
+                                        )
+                                    }
                                     weightRecordDao.insert(
                                         WeightRecordEntity(
                                             exerciseId = exerciseId,
@@ -276,7 +290,7 @@ fun ExerciseDetailScreen(
                             }
                         },
                         modifier = Modifier.fillMaxWidth(),
-                        enabled = weightValue > 0
+                        enabled = valueNum > 0 || (measurementType == "count" && valueNum >= 0)
                     ) {
                         Text(saveRecordStr)
                     }
@@ -339,6 +353,7 @@ fun ExerciseDetailScreen(
             items(recordsForList, key = { it.id }) { record ->
                 RecordItem(
                     record = record,
+                    measurementType = measurementType,
                     isLb = isLb,
                     isEditMode = isEditMode,
                     onClick = { recordToEdit = record },
@@ -366,6 +381,7 @@ fun ExerciseDetailScreen(
     recordToEdit?.let { record ->
         EditRecordDialog(
             record = record,
+            measurementType = measurementType,
             isLb = isLb,
             onDismiss = { recordToEdit = null },
             onSave = { newDate, newKg, newLb ->
@@ -384,12 +400,18 @@ fun ExerciseDetailScreen(
 @Composable
 private fun RecordItem(
     record: WeightRecordEntity,
+    measurementType: String,
     isLb: Boolean,
     isEditMode: Boolean,
     onClick: () -> Unit,
     onLongClick: () -> Unit,
     onDelete: () -> Unit
 ) {
+    val valueText = when (measurementType) {
+        "time" -> String.format(Locale.US, "%.0f min", record.weightKg)
+        "count" -> String.format(Locale.US, "%.0f", record.weightKg)
+        else -> if (isLb) String.format("%.1f lb", record.weightLb) else String.format("%.1f kg", record.weightKg)
+    }
     val infiniteTransition = rememberInfiniteTransition(label = "shake")
     val rotation by infiniteTransition.animateFloat(
         initialValue = -0.5f,
@@ -431,7 +453,7 @@ private fun RecordItem(
                     style = MaterialTheme.typography.bodyMedium
                 )
                 Text(
-                    text = if (isLb) String.format("%.1f lb", record.weightLb) else String.format("%.1f kg", record.weightKg),
+                    text = valueText,
                     style = MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.primary
                 )
@@ -462,6 +484,7 @@ private fun RecordItem(
 @Composable
 private fun WeightChart(
     records: List<WeightRecordEntity>,
+    measurementType: String,
     isLb: Boolean,
     modifier: Modifier = Modifier
 ) {
@@ -481,7 +504,17 @@ private fun WeightChart(
     }
 
     val sorted = records.sortedBy { it.date }
-    val values = sorted.map { if (isLb) it.weightLb else it.weightKg }
+    val values = sorted.map { r ->
+        when (measurementType) {
+            "time", "count" -> r.weightKg
+            else -> if (isLb) r.weightLb else r.weightKg
+        }
+    }
+    val valueFormat = when (measurementType) {
+        "time" -> "%.0f"
+        "count" -> "%.0f"
+        else -> "%.1f"
+    }
     
     val baseMin = values.minOrNull() ?: 0.0
     val baseMax = values.maxOrNull() ?: 0.0
@@ -535,7 +568,7 @@ private fun WeightChart(
                 val y = h - padBottom - (i.toFloat() / ySteps) * graphH
                 drawText(
                     textMeasurer = textMeasurer,
-                    text = String.format(Locale.US, "%.1f", value),
+                    text = String.format(Locale.US, valueFormat, value),
                     style = labelStyle,
                     topLeft = Offset(10f, y - 15f)
                 )
@@ -584,7 +617,7 @@ private fun WeightChart(
                         drawCircle(dotColor, radius = 10f, center = p)
                         drawText(
                             textMeasurer = textMeasurer,
-                            text = String.format(Locale.US, "%.1f", values[i]),
+                            text = String.format(Locale.US, valueFormat, values[i]),
                             style = valueStyle,
                             topLeft = Offset((p.x - 20f).coerceAtLeast(4f), p.y - 40f)
                         )
@@ -615,17 +648,28 @@ private fun WeightChart(
 @Composable
 private fun EditRecordDialog(
     record: WeightRecordEntity,
+    measurementType: String,
     isLb: Boolean,
     onDismiss: () -> Unit,
     onSave: (dateMs: Long, weightKg: Double, weightLb: Double) -> Unit
 ) {
     var editDateMs by remember(record.id) { mutableStateOf(record.date) }
     var weightInput by remember(record.id) {
-        mutableStateOf(if (isLb) String.format(Locale.US, "%.2f", record.weightLb) else String.format(Locale.US, "%.2f", record.weightKg))
+        mutableStateOf(
+            when (measurementType) {
+                "time" -> String.format(Locale.US, "%.0f", record.weightKg)
+                "count" -> String.format(Locale.US, "%.0f", record.weightKg)
+                else -> if (isLb) String.format(Locale.US, "%.2f", record.weightLb) else String.format(Locale.US, "%.2f", record.weightKg)
+            }
+        )
     }
     var showDatePicker by remember { mutableStateOf(false) }
     val dateStr = stringResource(R.string.date)
-    val weightStr = if (isLb) stringResource(R.string.weight_lb) else stringResource(R.string.weight_kg)
+    val valueLabel = when (measurementType) {
+        "time" -> stringResource(R.string.duration_min)
+        "count" -> stringResource(R.string.count_reps)
+        else -> if (isLb) stringResource(R.string.weight_lb) else stringResource(R.string.weight_kg)
+    }
     val saveStr = stringResource(R.string.save_record)
     val cancelStr = stringResource(R.string.cancel)
 
@@ -659,11 +703,11 @@ private fun EditRecordDialog(
                 OutlinedTextField(
                     value = weightInput,
                     onValueChange = { weightInput = it },
-                    label = { Text(weightStr) },
+                    label = { Text(valueLabel) },
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(
-                        keyboardType = KeyboardType.Decimal,
+                        keyboardType = if (measurementType == "count") KeyboardType.Number else KeyboardType.Decimal,
                         imeAction = ImeAction.Done
                     )
                 )
@@ -673,9 +717,12 @@ private fun EditRecordDialog(
             androidx.compose.material3.TextButton(
                 onClick = {
                     val w = weightInput.toDoubleOrNull() ?: 0.0
-                    if (w > 0) {
-                        val kg = if (isLb) w / 2.20462 else w
-                        val lb = if (isLb) w else w * 2.20462
+                    if (w > 0 || (measurementType == "count" && w >= 0)) {
+                        val (kg, lb) = when (measurementType) {
+                            "time" -> Pair(w, 0.0)
+                            "count" -> Pair(w, 0.0)
+                            else -> Pair(if (isLb) w / 2.20462 else w, if (isLb) w else w * 2.20462)
+                        }
                         onSave(editDateMs, kg, lb)
                     }
                 }
